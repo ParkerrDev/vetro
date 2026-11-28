@@ -167,6 +167,15 @@ BarWidget {
       var guest = root.displayKind(on) === "mac"
       if (id > 0 && (root.blockOf(id) === root.block || guest) && ids.indexOf(id) === -1) ids.push(id)
     }
+    // What the Mac's screen shows, from the monitor itself: a workspace's
+    // own idea of its monitor can lag behind a move (2026-11-27: the Mac had
+    // no tray while it showed 11).
+    var monitors = Hyprland.monitors.values
+    for (var j = 0; j < monitors.length && j < 16; j++) {
+      var active = monitors[j].activeWorkspace
+      if (root.displayKind(String(monitors[j].name)) === "mac" && active && active.id > 0
+          && ids.indexOf(active.id) === -1) ids.push(active.id)
+    }
     return ids.sort(function(left, right) { return left - right })
   }
 
@@ -334,6 +343,21 @@ BarWidget {
       if (!byMonitor[name]) byMonitor[name] = []
       byMonitor[name].push(ids[i])
     }
+    // Where each monitor's own workspace stands is the monitor's word.
+    var showing = Hyprland.monitors.values
+    for (var m = 0; m < showing.length && m < 16; m++) {
+      var now = showing[m].activeWorkspace
+      var on = String(showing[m].name)
+      if (!now || now.id <= 0 || ids.indexOf(now.id) === -1) continue
+      for (var other in byMonitor) {
+        var at = byMonitor[other].indexOf(now.id)
+        if (other !== on && at !== -1) byMonitor[other].splice(at, 1)
+      }
+      var at2 = free.indexOf(now.id)
+      if (at2 !== -1) free.splice(at2, 1)
+      if (!byMonitor[on]) byMonitor[on] = []
+      if (byMonitor[on].indexOf(now.id) === -1) byMonitor[on].push(now.id)
+    }
     var all = Hyprland.monitors.values
     var trays = []
     for (var j = 0; j < root.monitorOrder.length && j < 16; j++) {
@@ -348,7 +372,7 @@ BarWidget {
         shown = active.id
         if (active.id < 0 && String(active.name).indexOf("special:") !== 0) agent = String(active.name)
       }
-      if (!byMonitor[monitor] && agent === "") continue
+      if ((!byMonitor[monitor] || byMonitor[monitor].length === 0) && agent === "") continue
       if (!byMonitor[monitor]) byMonitor[monitor] = []
       var locked = root.lockedMonitors.indexOf(monitor) !== -1
       var held = byMonitor[monitor]
@@ -364,6 +388,7 @@ BarWidget {
           locked = false
         }
       }
+      held = held.slice().sort(function(left, right) { return left - right })
       trays.push({ monitor: monitor, kind: root.displayKind(monitor), ids: held, agent: agent,
                    shown: shown, here: monitor === root.monitorName, locked: locked })
     }
@@ -664,7 +689,11 @@ BarWidget {
     Component.onDestruction: root.unregister(workspaceId, number)
 
     bar: root.bar
-    text: slot === root.slots ? "0" : String(slot)
+    // A number of this display's own block by its key (0 for the tenth);
+    // one past it (the Mac's 11, the television's 10) whole, so it is not
+    // taken for this display's 1.
+    text: root.blockOf(workspaceId) !== root.block ? String(workspaceId)
+      : slot === root.slots ? "0" : String(slot)
     foreground: mouseHere && !blinking ? root.mouseInk : root.ink
     active: lit
     // With apps, bright; there but empty, dim; unused, dimmer still.
