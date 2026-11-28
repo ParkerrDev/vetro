@@ -149,6 +149,21 @@ BarWidget {
   readonly property int block: {
     var block = root.blocks[root.monitorName]
     if (block !== undefined) return block
+    // Another machine's screen (the Mac's, the television) belongs with the
+    // laptop it extends: its own workspace is past the laptop's block, and
+    // would make it a block of its own (2026-11-27: the Mac's bar showed
+    // nothing but itself).
+    if (/^HEADLESS-OPENAIR/.test(root.monitorName)) {
+      var monitors = Hyprland.monitors.values
+      for (var i = 0; i < monitors.length && i < 16; i++) {
+        var name = String(monitors[i].name)
+        if (root.displayKind(name) !== "laptop") continue
+        if (root.blocks[name] !== undefined) return root.blocks[name]
+        var its = monitors[i].activeWorkspace
+        return its && its.id > 0 ? root.blockOf(its.id) : 0
+      }
+      return 0
+    }
     var shown = root.shownWorkspace
     return shown && shown.id > 0 ? root.blockOf(shown.id) : 0
   }
