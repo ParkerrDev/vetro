@@ -24,7 +24,8 @@ import "../vetro.lib" as V
 //
 // The numbers stand in trays, one for each display that holds any of them,
 // in the order the displays stand, each led by the display's icon (laptop,
-// monitor, or cast for a virtual one), all alike. A dot under a number says it has windows; one without is there
+// monitor, an apple for the Mac as an extended display, or cast for another
+// virtual one), all alike. A dot under a number says it has windows; one without is there
 // but empty, and dimmer. Only workspaces that exist are shown. The mouse's
 // display has its icon at full brightness (the others are dimmed), and its
 // workspace's number too. Agents' workspaces (agent-workspace)
@@ -153,13 +154,18 @@ BarWidget {
   }
 
   // Those of this display's own block that exist (2026-11-27: the unused
-  // ones "are not needed").
+  // ones "are not needed"), and those of another machine's screen, which has
+  // a workspace past the block (the Mac as an extended display has 11 while
+  // the television has 10; 2026-11-27: "the workspace bar should also show
+  // the Mac's display's workspace group").
   function workspaceIds() {
     var ids = []
     var values = Hyprland.workspaces.values
     for (var i = 0; i < values.length && i < 128; i++) {
       var id = values[i].id
-      if (id > 0 && root.blockOf(id) === root.block && ids.indexOf(id) === -1) ids.push(id)
+      var on = values[i].monitor ? String(values[i].monitor.name) : ""
+      var guest = root.displayKind(on) === "mac"
+      if (id > 0 && (root.blockOf(id) === root.block || guest) && ids.indexOf(id) === -1) ids.push(id)
     }
     return ids.sort(function(left, right) { return left - right })
   }
@@ -221,6 +227,11 @@ BarWidget {
   }
 
   function focusWorkspace(id) {
+    // One past this display's block is reached by its own number.
+    if (root.blockOf(id) !== root.block) {
+      root.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(id)) + " })")
+      return
+    }
     root.dispatch("o.workspaces.focus(" + root.slotOf(id) + ", " + JSON.stringify(root.monitorName) + ")")
   }
 
@@ -294,12 +305,15 @@ BarWidget {
   // The kind of display, for its icon: the laptop's own panel, a virtual one
   // (another machine's screen), or a monitor.
   function displayKind(name) {
+    // The Mac's screen while it is this laptop's extended display (OpenAir).
+    if (name === "HEADLESS-OPENAIR-PEER") return "mac"
     if (/^(eDP|LVDS|DSI)/.test(name)) return "laptop"
     if (/^(HEADLESS|VIRTUAL|WL-|X11-)/i.test(name)) return "remote"
     return "monitor"
   }
   function displayGlyph(kind) {
-    return kind === "laptop" ? "\u{f0322}" : kind === "remote" ? "\u{f0118}" : "\u{f0379}"
+    // nf-md-laptop, nf-md-apple, nf-md-cast, nf-md-monitor.
+    return kind === "laptop" ? "\u{f0322}" : kind === "mac" ? "\u{f0035}" : kind === "remote" ? "\u{f0118}" : "\u{f0379}"
   }
 
   function monitorOfLock(id) {
@@ -1061,7 +1075,7 @@ BarWidget {
             horizontalMargin: 4
             verticalPadding: 6
             fixedHeight: root.vertical ? -1 : root.barSize
-            tooltipText: trayItem.tray.monitor + (trayItem.tray.here ? " (this display)" : "")
+            tooltipText: (trayItem.tray.kind === "mac" ? "The Mac" : trayItem.tray.monitor) + (trayItem.tray.here ? " (this display)" : "")
                          + (trayItem.tray.locked ? ", locked to what it shows" : "")
             onPressed: function(button) {
               root.dispatch("hl.dsp.focus({ monitor = " + JSON.stringify(trayItem.tray.monitor) + " })")
