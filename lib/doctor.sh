@@ -64,7 +64,7 @@ doctor_links() {
 }
 
 doctor_engine() {
-  local tool missing=0
+  local tool missing=0 ready=0
   for tool in git make pkg-config g++; do
     command -v "$tool" >/dev/null 2>&1 || {
       d_warn "$tool is not installed: the engine cannot be built"
@@ -74,6 +74,7 @@ doctor_engine() {
   if [ "$missing" = 0 ]; then
     d_ok "the tools the engine is built with are installed"
     if "$ROOT/engine/build.sh" --check >/dev/null 2>&1; then
+      ready=1
       d_ok "the engine is built for the Hyprland that is installed"
     else
       d_warn "$("$ROOT/engine/build.sh" --check 2>&1 | head -n 1): vetro build"
@@ -81,8 +82,10 @@ doctor_engine() {
   fi
   if ! in_hyprland; then
     d_warn "not in a Hyprland session: the engine's state in it was not looked at"
-  elif glass_loaded && glass_fits; then
+  elif glass_loaded; then
     d_ok "the engine is loaded in the running Hyprland"
+  elif is_on && [ "$ready" = 1 ] && ! glass_fits; then
+    d_ok "the engine is ready for the next Hyprland login"
   elif is_on; then
     d_warn "the engine is not loaded in the running Hyprland: panes are plain blur (vetro glass load)"
   fi
