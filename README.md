@@ -21,7 +21,7 @@ omarchy bar move dev.vetro.control --section tray
 
 The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button can stay in the tray drawer. Adding it to an existing Vetro installation uses that installation without moving it.
 
-> Omarchy 4.5; tested engine pins for Hyprland 0.56.2 and 0.57.1. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
+> Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge). Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
 
 ---
 
@@ -86,7 +86,7 @@ Omarchy's shell reads `~/.config/omarchy/shell.toml` over the theme's own, key b
 
 Use the plugin command above, then click its button. The launcher installs no packages and executes no setup on enable. It asks before building and again before activation. Launch cards and the optional launch theme are excluded from this setup.
 
-Requirements: Omarchy 4.5, Quickshell, Python 3, jq, git, Rust/Cargo, a C/C++ compiler, make, pkg-config, matching Hyprland headers and their development dependencies, GTK4 and libadwaita. `vetro doctor` reports missing optional desktop integration tools. Network access is needed to fetch pinned engine sources and Cargo dependencies during builds; the control widget itself makes no network requests.
+Requirements: Omarchy 4.5 or 4.6.0rc2, Quickshell, Python 3, jq, git, Rust/Cargo, a C/C++ compiler, make, pkg-config, matching Hyprland headers and their development dependencies, GTK4 and libadwaita. `vetro doctor` reports missing optional desktop integration tools. Network access is needed to fetch pinned engine sources and Cargo dependencies during builds; the control widget itself makes no network requests.
 
 The installer links commands, shell plugins, fonts and theme/update hooks into your home directory, adds a marked optional module to `~/.config/hypr/hyprland.lua`, and builds the engine and notification daemon. Activation changes the shell surfaces and toolkit appearance described above. It never selects another theme or wallpaper. Existing regular files and foreign symlinks are backed up beside the installed link; removal restores the original when that backup is available.
 
