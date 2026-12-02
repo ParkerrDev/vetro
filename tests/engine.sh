@@ -29,6 +29,7 @@ is "pins: there is a line for the Hyprland in use" 1 "$((lines > 0))"
 # --- the real script, the real pin, a stand-in make: the pinned commit comes
 # out of this repository and is built where its Makefile is
 new_home real
+cp "$BIN/bash" "$H/.local/bin/Hyprland"
 export GIT_CONFIG_NOSYSTEM=1
 run "$REPO/engine/build.sh" >"$WORK/real.out" 2>&1
 is "the real pin builds" 0 "$?"
@@ -44,6 +45,18 @@ has "a second run builds nothing" "$WORK/real2.out" "already built"
 if called "make in"; then fail "a second run ran make"; fi
 run "$REPO/engine/build.sh" --check >/dev/null 2>&1
 is "--check says it is built" 0 "$?"
+
+# After an update the old session may still have its own engine mapped.
+run "$REPO/install.sh" --no-build >/dev/null 2>&1 || fail "install for the update check"
+run vetro on >/dev/null 2>&1 || fail "activate the engine for the update check"
+older=ffffffffffffffffffffffffffffffffffffffff
+says "status recognizes the installed binary across a commit change" "log in again" \
+  run FAKE_HYPRLAND_COMMIT="$older" vetro status
+says "doctor recognizes the engine still mapped in the old session" "the engine is loaded in the running Hyprland" \
+  run FAKE_HYPRLAND_COMMIT="$older" vetro doctor
+run hyprctl plugin unload "$H/.local/lib/vetro/hyprglass.so" >/dev/null
+says "doctor recognizes the next-login build when the old session has no plugin" "ready for the next Hyprland login" \
+  run FAKE_HYPRLAND_COMMIT="$older" vetro doctor
 
 # --- a repository of its own, with an engine in two layouts, to try the rest
 S=$WORK/repo
