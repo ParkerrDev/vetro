@@ -26,6 +26,12 @@ new_home qml
 BAR_SOURCE=/usr/share/omarchy/shell/plugins/bar
 run "$REPO/install.sh" --no-build >"$WORK/install.out" 2>&1 || fail "install.sh failed"
 ok "Vetro's bar builds from this Omarchy's bar: $(grep -m1 'is not built' "$WORK/install.out")" test -f "$H/.config/omarchy/plugins/vetro.bar/Bar.qml"
+# A clear bar (Omarchy 4.6's default, and a step of the double click on the
+# bar) would take the pane of glass away and leave each glyph a pane of its own.
+if grep -q 'setRequestedTransparency(look === "none")' "$BAR_SOURCE/Bar.qml"; then
+  has "Vetro's bar never goes clear" "$H/.config/omarchy/plugins/vetro.bar/Bar.qml" "setRequestedTransparency(false)"
+  lacks "nor by the background setting" "$H/.config/omarchy/plugins/vetro.bar/Bar.qml" 'setRequestedTransparency(look === "none")'
+fi
 
 # The config root has Omarchy's modules beside the harness: `import qs.Commons`
 # is a folder in the config's own root.

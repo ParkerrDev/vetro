@@ -41,6 +41,24 @@ CHANGES = [
     ),
 ]
 
+# Changes made where Omarchy's bar has their place, and left out where an
+# older bar does not.
+OPTIONAL = [
+    (
+        # The glass is the bar's background in every mode. Omarchy's clear bar
+        # (`omarchy bar background none`, its default since 4.6, and one step
+        # of the double click that cycles the background) would take the pane
+        # away, and the engine would then make glass of each icon and label on
+        # its own, every glyph with a rim and a lens of its own, which reads as
+        # a smeared, low resolution bar. It would also take the text colour
+        # from the wallpaper, dark on dark glass. So the bar never goes clear:
+        # glassy and opaque are the same pane of glass, and clear is too.
+        "the bar is never see-through",
+        'setRequestedTransparency(look === "none")',
+        "setRequestedTransparency(false)",
+    ),
+]
+
 FILES = ("Bar.qml", "BarModel.js")
 # Vetro's own parts. The manifest is copied; the pane is linked, so that it is
 # always the one in this checkout. It sits beside Bar.qml, where QML finds a
@@ -85,6 +103,11 @@ def changed(text):
     for what, find, put in changes:
         count = text.count(find)
         if count != 1:
+            return None, "%s: its place is in Omarchy's Bar.qml %d times, not once" % (what, count)
+        text = text.replace(find, put)
+    for what, find, put in OPTIONAL:
+        count = text.count(find)
+        if count > 1:
             return None, "%s: its place is in Omarchy's Bar.qml %d times, not once" % (what, count)
         text = text.replace(find, put)
     return text, None
