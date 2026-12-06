@@ -18,7 +18,7 @@ Omarchy's floating parts are flat see-through rectangles over a blur. Hyprland c
 omarchy plugin add https://github.com/ParkerrDev/vetro --enable
 ```
 
-The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move dev.vetro.control --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
+The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
 
 > Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
 
@@ -91,7 +91,7 @@ The installer links commands, shell plugins, fonts and theme/update hooks into y
 
 The former download-to-shell bootstrap is no longer supported; setup runs the checkout you reviewed.
 
-Update the marketplace checkout with `omarchy plugin update dev.vetro.control`, then run its `install.sh` to refresh generated parts. Do not remove the checkout while the bundle is installed, because its files are linked from there.
+Update the marketplace checkout with `omarchy plugin update io.github.parkerrdev.vetro`, then run its `install.sh` to refresh generated parts. Do not remove the checkout while the bundle is installed, because its files are linked from there.
 
 ### By hand
 
@@ -117,8 +117,8 @@ Everything lands as a symlink into the clone, and running `install.sh` again cha
 
 ```bash
 # Marketplace installation: remove the bundle first, then its launcher.
-~/.config/omarchy/plugins/dev.vetro.control/uninstall.sh
-omarchy plugin remove dev.vetro.control
+~/.config/omarchy/plugins/io.github.parkerrdev.vetro/uninstall.sh
+omarchy plugin remove io.github.parkerrdev.vetro
 
 # Manual installation:
 ~/.local/share/vetro/uninstall.sh

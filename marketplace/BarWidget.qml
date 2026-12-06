@@ -7,7 +7,7 @@ import qs.Ui
 // Optional tray control. Installing or enabling it changes no desktop settings.
 BarWidget {
   id: root
-  moduleName: "dev.vetro.control"
+  moduleName: "io.github.parkerrdev.vetro"
   readonly property string control: decodeURIComponent(String(Qt.resolvedUrl("control")).replace(/^file:\/\//, ""))
   property string mode: "setup"
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }

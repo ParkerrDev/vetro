@@ -53,7 +53,7 @@ pkg-config and matching Hyprland headers. The tuner also needs GTK4 and
 libadwaita. Missing packages are not installed by this launcher.
 
 Undo: vetro off
-Remove: run this checkout's uninstall.sh BEFORE omarchy plugin remove dev.vetro.control.
+Remove: run this checkout's uninstall.sh BEFORE omarchy plugin remove io.github.parkerrdev.vetro.
 PLAN
     confirm 'Build and install Vetro?' || exit 0
     for tool in git jq python3 cargo g++ make pkg-config; do
