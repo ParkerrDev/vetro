@@ -21,7 +21,9 @@ Item {
   property real barSize: 0
   // Omarchy's own see-through bar picks the text colour from the wallpaper,
   // which comes out black on black glass over a dark or video wallpaper. The
-  // glass is the background here, so that mode is switched straight back off.
+  // glass is the background here, so tools/bar-build.py keeps that mode off
+  // where it can. Only an older bar it cannot change ever sets this, and
+  // there the pane steps aside rather than carry wallpaper-coloured text.
   property bool seeThrough: false
 
   // Between the glass and the screen edge the bar is on, and the same again
