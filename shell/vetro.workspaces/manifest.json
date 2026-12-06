@@ -15,7 +15,8 @@
     "displayName": "Workspaces",
     "description": "Workspace numbers with a sliding pane of glass",
     "category": "Compositor",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaultSection": "left"
   },
   "omarchy": {
     "clonedFrom": "omarchy.workspaces"

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../vetro.lib" as V
 
@@ -855,7 +856,7 @@ BarWidget {
 
   }
 
-  readonly property color ink: root.bar ? root.bar.barForeground : Color.foreground
+  readonly property color ink: root.bar ? root.bar.barForeground : Commons.Color.foreground
   // The mouse's display has its icon at full brightness, the others dimmed,
   // and its workspace's number at full brightness (2026-11-27: "more clear
   // which display/workspace the mouse is on"; no accent colour, no outline:

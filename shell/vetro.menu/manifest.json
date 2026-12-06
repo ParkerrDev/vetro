@@ -18,7 +18,8 @@
     "displayName": "Vetro menu",
     "description": "Launches the Omarchy menu",
     "category": "Compositor",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaultSection": "left"
   },
   "omarchy": {
     "clonedFrom": "omarchy.menu"

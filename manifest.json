@@ -16,6 +16,7 @@
     "displayName": "Vetro",
     "description": "Set up Vetro, tune its glass, or turn it on and off.",
     "category": "Appearance",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaultSection": "tray"
   }
 }
