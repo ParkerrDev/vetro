@@ -33,7 +33,11 @@ end
 ------------------------------------------------------------------- blur -----
 
 -- Black glass needs blur behind it (Omarchy ships blur off). These are the
--- values the look has always run with.
+-- values the look has always run with. Every one of them is set, Hyprland's
+-- own defaults included: Omarchy 4.6's Glassy toggles (a double click on the
+-- bar turns on the glassy bar) load before this file and set a blur of their
+-- own, and a value left out here would be theirs, the frost changing with
+-- the bar's background.
 hl.config({
   decoration = {
     blur = {
@@ -41,7 +45,11 @@ hl.config({
       size = 5,
       passes = 3,
       noise = 0.0117,
+      contrast = 0.8916,
+      brightness = 1.0,
       vibrancy = 0.1696,
+      vibrancy_darkness = 0,
+      xray = false,
       new_optimizations = true,
       popups = true,
     },

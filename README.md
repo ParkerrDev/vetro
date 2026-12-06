@@ -16,12 +16,11 @@ Omarchy's floating parts are flat see-through rectangles over a blur. Hyprland c
 
 ```bash
 omarchy plugin add https://github.com/ParkerrDev/vetro --enable
-omarchy bar move dev.vetro.control --section tray
 ```
 
-The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button can stay in the tray drawer. Adding it to an existing Vetro installation uses that installation without moving it.
+The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move dev.vetro.control --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
 
-> Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge). Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
+> Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
 
 ---
 
@@ -86,7 +85,7 @@ Omarchy's shell reads `~/.config/omarchy/shell.toml` over the theme's own, key b
 
 Use the plugin command above, then click its button. The launcher installs no packages and executes no setup on enable. It asks before building and again before activation. Launch cards and the optional launch theme are excluded from this setup.
 
-Requirements: Omarchy 4.5 or 4.6.0rc2, Quickshell, Python 3, jq, git, Rust/Cargo, a C/C++ compiler, make, pkg-config, matching Hyprland headers and their development dependencies, GTK4 and libadwaita. `vetro doctor` reports missing optional desktop integration tools. Network access is needed to fetch pinned engine sources and Cargo dependencies during builds; the control widget itself makes no network requests.
+Dependencies: Omarchy 4.5 or 4.6, Quickshell, Python 3, jq, git, Rust/Cargo, a C/C++ compiler, make, pkg-config, matching Hyprland headers and their development dependencies, GTK4 and libadwaita. `vetro doctor` reports missing optional desktop integration tools. Network access is needed to fetch pinned engine sources and Cargo dependencies during builds; the control widget itself makes no network requests.
 
 The installer links commands, shell plugins, fonts and theme/update hooks into your home directory, adds a marked optional module to `~/.config/hypr/hyprland.lua`, and builds the engine and notification daemon. Activation changes the shell surfaces and toolkit appearance described above. It never selects another theme or wallpaper. Existing regular files and foreign symlinks are backed up beside the installed link; removal restores the original when that backup is available.
 
@@ -114,7 +113,7 @@ Everything lands as a symlink into the clone, and running `install.sh` again cha
 
 `papirus-icon-theme`, `adw-gtk-theme`, `kvantum`, `qt6ct-kde`, `xcursor-pro-cursor-theme` and `xcursor-pro-hyprcursor`. Vetro does not install them; `vetro doctor` says which are missing.
 
-### Uninstall
+### Uninstall and removal
 
 ```bash
 # Marketplace installation: remove the bundle first, then its launcher.
@@ -130,7 +129,7 @@ omarchy plugin remove dev.vetro.control
 ---
 
 <details>
-<summary><b>Commands</b></summary>
+<summary><b>Usage</b></summary>
 
 <br>
 
@@ -253,6 +252,7 @@ Found a bug? Open an issue with what `vetro doctor` prints.
 
 - **One Hyprland at a time.** Each new Hyprland needs a pin. Until it has one, the panes have plain blur.
 - **Dark only.** There is no light glass.
+- **One bar background.** Vetro's bar is glass whichever background Omarchy's bar is set to (`omarchy bar background`, or a double click on the bar): clear, glassy and opaque all show the same pane.
 - **Fixed toolkit colours.** GTK, Qt and Kvantum are Vetro's black and white while it is on, not drawn from the wallpaper.
 
 </details>
