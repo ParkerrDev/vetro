@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "dev.vetro.control",
+  "id": "io.github.parkerrdev.vetro",
   "name": "Vetro",
   "version": "1.0.0",
   "author": "Andrew Parker Hunt",
