@@ -52,7 +52,7 @@ scripts=()
 for file in "${tracked[@]}"; do
   [ -f "$file" ] || continue
   case $file in third_party/* | engine/src/* | engine/docs/*) continue ;; esac
-  if head -n 1 "$file" 2>/dev/null | grep -q '^#!.*\(bash\|/sh\)\b'; then
+  if grep -q '^#!.*\(bash\|/sh\)\b' < <(head -n 1 "$file" 2>/dev/null); then
     scripts+=("$file")
     [ -x "$file" ] || fail "$file is a script but is not executable"
   elif [[ $file == lib/*.sh || $file == tests/lib.sh || $file == tests/owner-home.sh ]]; then
@@ -102,7 +102,7 @@ fi
 if command -v python3 >/dev/null; then
   for file in "${tracked[@]}"; do
     [ -f "$file" ] || continue
-    if [[ $file == *.py ]] || head -n 1 "$file" 2>/dev/null | grep -q '^#!.*python'; then
+    if [[ $file == *.py ]] || grep -q '^#!.*python' < <(head -n 1 "$file" 2>/dev/null); then
       python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' "$file" ||
         fail "$file does not parse"
     fi
@@ -157,10 +157,10 @@ qmllint=$(first_of qmllint /usr/lib/qt6/bin/qmllint) || qmllint=
 if [ -n "$qmllint" ] && command -v python3 >/dev/null; then
   scratch=$(mktemp -d)
   mkdir -p "$scratch/plugins"
-  for plugin in "${plugins[@]}"; do cp -r "$plugin" "$scratch/plugins/$(basename "$plugin")"; done
+  for plugin in "${plugins[@]}"; do cp -R "$plugin" "$scratch/plugins/$(basename "$plugin")"; done
   # Vetro's own parts of its bar, where the built bar has them (tests/qml.sh
   # builds the whole bar and compiles it).
-  cp -r shell/bar "$scratch/plugins/vetro.bar"
+  cp -R shell/bar "$scratch/plugins/vetro.bar"
   mapfile -t qml < <(cd "$scratch/plugins" && find . -name '*.qml' | sort)
   problems=$(cd "$scratch/plugins" && "$qmllint" --ignore-settings -I "$scratch" -I /usr/lib/qt6/qml --json - "${qml[@]}" 2>/dev/null |
     python3 -I -c '

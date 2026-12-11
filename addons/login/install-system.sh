@@ -34,7 +34,7 @@ fi
 install_theme() {
   mkdir -p "$THEMES" "$CONF_DIR"
   rm -rf "$THEMES/vetro"
-  cp -r "$HERE/sddm/vetro" "$THEMES/vetro"
+  cp -R "$HERE/sddm/vetro" "$THEMES/vetro"
   install -d -o "$owner" -g "$(id -gn "$owner")" -m 755 "$SHARED"
   cat >"$CONF_DIR/99-zz-vetro.conf" <<'CONF'
 # Vetro: its login screen (/usr/share/sddm/themes/vetro), read after Omarchy's
