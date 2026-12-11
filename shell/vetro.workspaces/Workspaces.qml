@@ -702,7 +702,7 @@ BarWidget {
     }
     onMiddleChanged: root.buttonsVersion++
     Component.onCompleted: root.register(workspaceId, number)
-    Component.onDestruction: root.unregister(workspaceId, number)
+    Component.onDestruction: if (root) root.unregister(workspaceId, number)
 
     bar: root.bar
     // A number of this display's own block by its key (0 for the tenth);
@@ -1000,7 +1000,7 @@ BarWidget {
     }
     onMiddleChanged: root.buttonsVersion++
     Component.onCompleted: root.register("name:" + name, shownAgent)
-    Component.onDestruction: root.unregister("name:" + name, shownAgent)
+    Component.onDestruction: if (root) root.unregister("name:" + name, shownAgent)
 
     bar: root.bar
     text: "\u{f06a9}"
@@ -1039,7 +1039,7 @@ BarWidget {
     }
     onMiddleChanged: root.buttonsVersion++
     Component.onCompleted: root.register("agent:" + entry.name, agentNumber)
-    Component.onDestruction: root.unregister("agent:" + entry.name, agentNumber)
+    Component.onDestruction: if (root) root.unregister("agent:" + entry.name, agentNumber)
 
     bar: root.bar
     text: String(index + 1)

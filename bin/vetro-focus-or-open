@@ -62,7 +62,7 @@ classes_of() {
 is_terminal() {
   local file
   file=$(desktop_file "$1") || return 1
-  entry_key "$file" Categories | grep -q 'TerminalEmulator'
+  grep -q 'TerminalEmulator' < <(entry_key "$file" Categories)
 }
 
 mode=${1:-}

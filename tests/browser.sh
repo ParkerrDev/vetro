@@ -13,7 +13,7 @@ new_home browser
 P=$H/etc
 policy() { jq -r '.BrowserThemeColor' "$P/$1/policies/managed/color.json" 2>/dev/null; }
 # Whether the helper itself ran (and not only the question to sudo about it).
-ran_helper() { calls | grep -q '^omarchy-theme-set-browser-policy '; }
+ran_helper() { grep -q '^omarchy-theme-set-browser-policy ' < <(calls); }
 theme_colour() { echo "$1" >"$H/.local/state/omarchy/current/theme/chromium.theme"; }
 mkdir -p "$P/brave/policies/managed" "$P/chromium/policies/managed" "$H/.local/state/omarchy/current/theme"
 echo '{"BraveRewardsDisabled": true}' >"$P/brave/policies/managed/policy.json"
@@ -33,7 +33,7 @@ is "Brave's other policy is left as it was" '{"BraveRewardsDisabled": true}' "$(
 no "no policy folder is made for a browser that has none" test -e "$P/opt"
 says "status says so" "browser: grey, the glass's" run vetro status
 called "sudo -n -l -l /usr/bin/omarchy-theme-set-browser-policy" || fail "on did not ask whether the helper needs a password"
-if calls | grep '^sudo' | grep -qv -- '^sudo -n -l -l '; then fail "Vetro ran something through sudo itself"; fi
+if grep -qv -- '^sudo -n -l -l ' < <(calls | grep '^sudo'); then fail "Vetro ran something through sudo itself"; fi
 is "the helper was asked once" 1 "$(calls | grep -c '^omarchy-theme-set-browser-policy 161616')"
 forget_calls
 run vetro glass load
