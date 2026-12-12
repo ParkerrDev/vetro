@@ -44,6 +44,7 @@ class CGlassLayerSurface {
 
     // Told once per frame, where the pass elements are queued, which path draws this layer.
     void setModelActive(bool active);
+    [[nodiscard]] bool canReusePage(PHLMONITOR monitor, const std::vector<Beneath::SRect>& under) const;
     [[nodiscard]] bool modelActive() const noexcept { return m_modelActive; }
 
     // Draws the model's glass under where the layer's own pixels are about to go.
@@ -122,6 +123,8 @@ class CGlassLayerSurface {
     // The cached sample came from the x-ray snapshot: switching x-ray on or off
     // must not reuse a sample of the other.
     bool m_cachedFromSnapshot = false;
+    uint64_t m_underSignature = 0;
+    uint64_t m_backdropStamp = 0;
 
     // Track last position/size to detect movement and expand damage
     Vector2D     m_lastPosition;

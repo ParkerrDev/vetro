@@ -361,13 +361,20 @@ void blurBackground(SP<Render::IFramebuffer> sampleFramebuffer, float radius, in
     int width  = static_cast<int>(sampleFramebuffer->m_size.x);
     int height = static_cast<int>(sampleFramebuffer->m_size.y);
 
-    auto& blurTempFramebuffer = g_pGlobalState->blurTempFramebuffer;
-    if (!blurTempFramebuffer)
-        blurTempFramebuffer = g_pHyprRenderer->createFB("hyprglass-blur-temp");
-
-    if (blurTempFramebuffer->m_size.x != width || blurTempFramebuffer->m_size.y != height ||
-        blurTempFramebuffer->m_drmFormat != sampleFramebuffer->m_drmFormat)
-        blurTempFramebuffer->alloc(width, height, sampleFramebuffer->m_drmFormat);
+    // Most recently used first. A resize replaces only the coldest entry.
+    auto& temps = g_pGlobalState->blurTemps;
+    auto match = std::ranges::find_if(temps, [&](const auto& temp) {
+        return temp && temp->m_size == sampleFramebuffer->m_size && temp->m_drmFormat == sampleFramebuffer->m_drmFormat;
+    });
+    if (match == temps.end()) {
+        match = std::prev(temps.end());
+        if (!*match)
+            *match = g_pHyprRenderer->createFB("hyprglass-blur-temp");
+        if (!*match || !(*match)->alloc(width, height, sampleFramebuffer->m_drmFormat))
+            return;
+    }
+    std::rotate(temps.begin(), match, std::next(match));
+    const auto& blurTempFramebuffer = temps.front();
 
     // Fullscreen quad projection: maps VAO positions [0,1] to clip space [-1,1]
     static constexpr std::array<float, 9> FULLSCREEN_PROJECTION = {

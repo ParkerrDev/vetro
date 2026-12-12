@@ -207,13 +207,15 @@ namespace {
         glBindTexture(GL_TEXTURE_2D, 0);
         Diagnostics::recordXrayCopy(monitor->m_id);
     }
-    // A blur's radius is at most this many pixels at the size it is made at.
-    constexpr float MAX_SMALL_RADIUS = 16.0f;
+    // At 2.5 to 5 texels per radius a bilinear read still resolves the
+    // Gaussian. Keep the original radius in screen pixels while moving
+    // wide blurs down the mip chain before the two separable passes.
+    constexpr float MAX_SMALL_RADIUS = 5.0f;
     // The Gaussian pass takes eight taps a side, a radius of 8.
     constexpr float PASS_RADIUS  = 8.0f;
     constexpr int   MAX_PASSES   = 4;
 
-    // The mip level, 1 to 3, the blur is made at: the largest that keeps the
+    // The mip level, 1 to 3, the blur is made at: the first that keeps the
     // radius within MAX_SMALL_RADIUS there.
     int levelFor(float radius) {
         int level = 1;

@@ -13,6 +13,8 @@
 #include "LayerGeometry.hpp"
 #include "Meniscus.hpp"
 #include "WorkspaceAnimation.hpp"
+#include "Tuning.hpp"
+#include <hyprland/src/config/ConfigValue.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -325,6 +327,22 @@ void CGlassLayerSurface::damagePanes(const std::vector<Meniscus::SPane>& panes) 
     }
 }
 
+// A cached lens does not read the live frame. Keep small changes to the
+// widget (a hover or text update) out of Hyprland's expanded blur damage.
+bool CGlassLayerSurface::canReusePage(PHLMONITOR monitor, const std::vector<Beneath::SRect>& under) const {
+    const auto layer = getLayerSurface();
+    if (!layer || !monitor || !m_model || !m_model->fieldReady() || !m_cachedFromSnapshot || m_backgroundDirty ||
+        m_lastSceneGeneration != g_pGlobalState->getSceneGeneration(monitor) || m_underSignature != Beneath::signature(under) ||
+        layer->positionAnimation()->isBeingAnimated() || layer->sizeAnimation()->isBeingAnimated() || WorkspaceAnimation::anyWorkspaceAnimating(monitor))
+        return false;
+    const auto& config = g_pGlobalState->config;
+    if (config.layersForceLiveResample && **config.layersForceLiveResample)
+        return false;
+    return !m_model->panes().empty() && std::ranges::all_of(m_model->panes(), [](const auto& pane) {
+        return pane.hasSample && !pane.dirty;
+    });
+}
+
 void CGlassLayerSurface::sampleModelPanes(PHLMONITOR monitor, const SP<Render::IFramebuffer>& source, const CBox& layerBox, bool xray,
                                           const std::vector<Beneath::SRect>& under) {
     const auto layerSurface = m_layerSurface.lock();
@@ -340,7 +358,13 @@ void CGlassLayerSurface::sampleModelPanes(PHLMONITOR monitor, const SP<Render::I
     const bool     isAnimating = isMoving || WorkspaceAnimation::anyWorkspaceAnimating(monitor);
     const bool sourceSwitched = xray != m_cachedFromSnapshot;
 
-    if (generation != m_lastSceneGeneration || isAnimating || forceLive || sourceSwitched || m_backgroundDirty) {
+    const uint64_t underSignature = Beneath::signature(under);
+    const uint64_t wallpaper = xray ? Backdrop::stamp(monitor) : 0;
+    const bool backdropChanged = wallpaper != m_backdropStamp;
+    m_backdropStamp = wallpaper;
+
+    if (generation != m_lastSceneGeneration || isAnimating || forceLive || sourceSwitched || m_backgroundDirty || m_underSignature != underSignature) {
+        m_underSignature = underSignature;
         for (auto& pane : m_model->panes()) {
             pane.dirty = true;
             // a sample of the live frame must never stand in for the x-ray one, nor the reverse
@@ -360,7 +384,7 @@ void CGlassLayerSurface::sampleModelPanes(PHLMONITOR monitor, const SP<Render::I
         }
 
         // A pane that moved reads a different part of the screen.
-        const bool needed = !pane.hasSample || pane.dirty || rect != pane.sampled;
+        const bool needed = !pane.hasSample || pane.dirty || rect != pane.sampled || (backdropChanged && Backdrop::isBackdrop(pane.page));
         if (!needed || !layerSurface->mapped()) {
             // unchanged behind it, or fading out over pixels that are no longer its background
             Diagnostics::recordLayerCacheHit(monitor->m_id);
@@ -444,7 +468,20 @@ void CGlassLayerSurface::drawModel(PHLMONITOR monitor, float alpha, bool xray, c
 
     Diagnostics::recordLayerGlassDraw(monitor->m_id);
 
-    const bool hasPanes = m_model->update(mask, layerBox->size(), m_modelParams, source);
+    // PopupCard fills its own surface with one rounded rectangle. Use
+    // Qt's radius and the actual alpha mask, including the opening fade.
+    // Other materials and multi-pane layers keep their outline pipeline.
+    GlassQuartz quartz{};
+    const bool card = m_popupBox && m_modelParams.quartz && Tuning::quartz(m_modelParams.quartz, quartz);
+    if (card != m_model->isCard() && m_model->fieldReady()) {
+        m_model = std::make_unique<Meniscus::CLayer>();
+        m_backgroundDirty = true;
+    }
+    if (card) {
+        static auto rounding = CConfigValue<Config::INTEGER>("decoration:rounding");
+        m_model->updateCard(layerBox->size(), m_modelParams, quartz, static_cast<float>(*rounding) * monitor->m_scale);
+    }
+    const bool hasPanes = card || m_model->update(mask, layerBox->size(), m_modelParams, source);
 
     // The model is waiting for an answer from the GPU, or pacing itself. A timer reads
     // the answer between frames, so that an outline that did not move costs no frame.

@@ -16,6 +16,7 @@
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/SharedDefs.hpp>
 #include <hyprutils/signal/Listener.hpp>
+#include <array>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -39,8 +40,9 @@ struct SGlobalState {
     // User-defined presets (populated from config keyword, swapped in on configReloaded)
     Glass::CStore customPresets;
 
-    // Shared blur temp framebuffer (reused across all decorations since they render sequentially)
-    SP<Render::IFramebuffer> blurTempFramebuffer;
+    // Reuse the last few blur sizes. Two displays, a tiled window and a
+    // bar popup can all need different scratch sizes in the same frame.
+    std::array<SP<Render::IFramebuffer>, 4> blurTemps;
 
     // The lens model's programs, and the framebuffers its layers borrow in turn (see Meniscus.hpp)
     Meniscus::SPrograms meniscusPrograms;
