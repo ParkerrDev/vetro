@@ -1,28 +1,32 @@
-<p align="center">
-  <img src="assets/branding/readme-banner.svg" alt="Vetro. Liquid glass for Omarchy." width="1200">
-</p>
+[![Vetro. Liquid glass for Omarchy. The glass settings window over Omarchy’s Ethereal wallpaper.](preview.webp)](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
 
 # Vetro
 
-**Real liquid glass for Omarchy: the bar, the menu, the panels, the notifications, the lock screen and your windows. Your theme stays yours.**
+**Liquid glass for Omarchy.** Your wallpaper bends at the edges of windows, the bar and its popups. Open the notification panel and alerts on that screen fold into the list. Your theme stays in place.
 
-Omarchy's floating parts are flat see-through rectangles over a blur. Hyprland can blur what is behind a surface, but it cannot bend it: no refraction, no lit edge, nothing that reads as glass. Vetro is a Hyprland plugin and a set of Omarchy shell plugins that make them glass. Each pane bends the light at its edge, lights a rim that follows its own corners and frosts what is behind it, and windows move to match: a genie when they close, jelly when they open, a wobble when you drag them. It lies over your theme instead of replacing it, and `vetro off` gives you Omarchy back as it was.
+[Watch the 55-second film with sound](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4) · [See the desktop](#on-the-desktop) · [Setup](#setup)
 
-<p align="center">
-  <img src="assets/branding/preview.webp" alt="Windows wobbling, a genie closing a window, workspaces sliding, the launcher and the panels, all in liquid glass" width="960">
-  <br>
-  <a href="https://github.com/ParkerrDev/vetro/releases/latest/download/vetro.mp4">The whole video</a> (55 seconds, 1440p, with sound)
-</p>
+## Setup
 
 ```bash
 omarchy plugin add https://github.com/ParkerrDev/vetro --enable
 ```
 
-The Vetro button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
+The **V** button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
 
 > Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
 
 ---
+
+## On the desktop
+
+Drag a window to see the glass move with it. In Vetro Glass you can dial in the frost, tint and refraction, choose how windows open and close, and hold to compare your changes with the saved look.
+
+![A window flexes as it moves, folds away on close, then gives way to the launcher and the calendar](assets/branding/preview.webp)
+
+| The launcher over open windows | The same glass on a different wallpaper |
+| --- | --- |
+| [![The launcher floats over a frosted desktop](assets/branding/launcher.webp)](assets/branding/launcher.webp) | [![Three tiled terminal windows show the red wallpaper through the glass](assets/branding/windows.webp)](assets/branding/windows.webp) |
 
 <details>
 <summary><b>What changes</b></summary>
@@ -34,7 +38,7 @@ The Vetro button opens setup in a terminal, shows the changes and asks before in
 | **Bar** | Omarchy's own bar, every widget of it, on a pane of glass. The workspace selector is a drop of glass that glides from number to number. |
 | **Menu** | Omarchy's menu and app launcher on glass, over a frosted screen. |
 | **Panels** | The calendar and the other panels the bar opens. |
-| **Notifications** | Glass toasts, a notification centre and its bell, served by Vetro's own notification daemon. |
+| **Notifications** | The bell opens history. Popups fold into it on that screen. Use the trash button on one card to dismiss it or the one in the header to clear the list. |
 | **Volume** | The on-screen display. |
 | **Lock screen** | Omarchy's default blurred wallpaper and centered password field, with liquid glass on the input. |
 | **Windows** | See-through windows (the terminal, for one) are glass too. Windows under glass show through it; the desktop's widgets never do. |
