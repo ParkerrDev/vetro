@@ -186,8 +186,7 @@ namespace {
             if (!state->modelActive())
                 continue;
 
-            const auto layer = state->getLayerSurface();
-            const auto root  = layer && layer->wlSurface() ? layer->wlSurface()->resource() : nullptr;
+            const auto root = state->maskSurface();
             if (!root)
                 continue;
 
@@ -279,7 +278,7 @@ namespace {
             // Lens model: only the panes that read from under this commit are touched.
             if (state->modelActive()) {
                 // a layer's own content is not its background, and neither is a layer drawn over it
-                const bool own  = surfaceInTree(resource, layer->wlSurface() ? layer->wlSurface()->resource() : nullptr);
+                const bool own  = surfaceInTree(resource, state->maskSurface());
                 const bool over = view->type() == VIEW_TYPE_LAYER_SURFACE && drawnOver(CLayerSurface::fromView(view), layer);
                 if (!own && !over)
                     (void)state->markBackgroundDirtyWithin(damagedBox);
@@ -305,8 +304,7 @@ namespace {
                 // be marked dirty.
                 sampleBox.expand(GlassRenderer::SAMPLE_PADDING_PX / monScale);
             } else {
-                sampleBox = CBox{layer->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT),
-                                  layer->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT)};
+                sampleBox = state->globalBox();
                 sampleBox.expand(GlassRenderer::SAMPLE_PADDING_PX / monScale);
             }
 
@@ -314,7 +312,7 @@ namespace {
                 continue;
 
             // a layer's own content is not its background
-            if (surfaceInTree(resource, layer->wlSurface() ? layer->wlSurface()->resource() : nullptr))
+            if (surfaceInTree(resource, state->maskSurface()))
                 continue;
 
             state->markBackgroundDirty();

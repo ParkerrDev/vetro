@@ -28,7 +28,7 @@ std::optional<CBox> CGlassLayerCompositeElement::boundingBox(Render::CRenderCont
     // Same helper as CGlassLayerPassElement::boundingBox(), so the pre- and
     // post-surface elements never disagree about the layer's box.
     const auto monitor = VetroRender::context().m_data.pMonitor.lock();
-    return LayerGeometry::computePaddedLogicalLayerBox(layerSurface, monitor, GlassRenderer::SAMPLE_PADDING_PX);
+    return LayerGeometry::computePaddedLogicalLayerBox(m_data.layerState->pixelBox(monitor), monitor, GlassRenderer::SAMPLE_PADDING_PX);
 }
 
 bool CGlassLayerCompositeElement::needsLiveBlur(Render::CRenderContext& ctx) {

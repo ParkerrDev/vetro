@@ -77,6 +77,10 @@ class CGlassLayerSurface {
     [[nodiscard]] EMaskSource resolveMaskSource() const;
 
     [[nodiscard]] PHLLS getLayerSurface() const;
+    [[nodiscard]] SP<CWLSurfaceResource> maskSurface() const;
+    [[nodiscard]] CBox globalBox() const;
+    [[nodiscard]] std::optional<CBox> pixelBox(PHLMONITOR monitor) const;
+    void setPopup(const SP<CWLSurfaceResource>& surface, const CBox& globalBox, const std::string& materialNamespace);
 
     // PROTOCOL_REGION only: the blur region's bounding box in the same transformed
     // monitor-pixel space as transformBox/regionRects (matches transformedBlurRegion()
@@ -95,7 +99,10 @@ class CGlassLayerSurface {
     [[nodiscard]] std::optional<CBox> regionBoundingBoxGlobal() const;
 
   private:
-    PHLLSREF     m_layerSurface;
+    PHLLSREF                 m_layerSurface;
+    std::string              m_materialNamespace;
+    WP<CWLSurfaceResource>   m_popup;
+    std::optional<CBox>      m_popupBox;
     SP<Render::IFramebuffer> m_sampleFramebuffer;
     SP<Render::IFramebuffer> m_surfaceTempFramebuffer;
     Vector2D     m_samplePaddingRatio;

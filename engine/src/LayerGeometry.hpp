@@ -8,13 +8,9 @@
 
 namespace LayerGeometry {
 
-[[nodiscard]] inline std::optional<CBox> computeLayerBox(PHLLS layerSurface, PHLMONITOR monitor) {
-    if (!layerSurface || !monitor)
+[[nodiscard]] inline std::optional<CBox> toPixels(CBox box, PHLMONITOR monitor) {
+    if (!monitor)
         return std::nullopt;
-
-    // Full animated layer geometry in monitor-local framebuffer pixels.
-    auto box = CBox{layerSurface->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT),
-                    layerSurface->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT)};
     box.translate(-monitor->m_position);
     box.scale(monitor->m_scale).round().noNegativeSize();
 
@@ -24,12 +20,18 @@ namespace LayerGeometry {
     return box;
 }
 
+[[nodiscard]] inline std::optional<CBox> computeLayerBox(PHLLS layerSurface, PHLMONITOR monitor) {
+    if (!layerSurface)
+        return std::nullopt;
+    return toPixels({layerSurface->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT),
+                     layerSurface->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT)}, monitor);
+}
+
 // computeLayerBox() converted back to monitor-local LOGICAL coordinates (the
 // IPassElement::boundingBox() contract) and padded, shared by both the
 // pre-surface and post-surface pass elements so they can never disagree on
 // where the layer's box is.
-[[nodiscard]] inline std::optional<CBox> computePaddedLogicalLayerBox(PHLLS layerSurface, PHLMONITOR monitor, float paddingPx) {
-    auto box = computeLayerBox(layerSurface, monitor);
+[[nodiscard]] inline std::optional<CBox> computePaddedLogicalLayerBox(std::optional<CBox> box, PHLMONITOR monitor, float paddingPx) {
     if (!box || !monitor)
         return std::nullopt;
 

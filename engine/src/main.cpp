@@ -53,7 +53,8 @@ static void clearLayerGlassOnClose(PHLLS layerSurface) {
     // can remain in the damage history while Hyprland switches to its close
     // snapshot path, showing stale/black pixels for a frame.
     std::erase_if(g_pGlobalState->layerSurfaces, [&](const auto& pair) {
-        return pair.first == layerSurface.get() || pair.second->getLayerSurface() == layerSurface;
+        const auto owner = pair.second->getLayerSurface();
+        return !owner || owner == layerSurface;
     });
 
     // A layer that goes away commits nothing, so no damage observer tells the
@@ -360,12 +361,7 @@ static void parseLayerNamespaceFilters() {
     });
 }
 
-static bool shouldGlassLayer(PHLLS layerSurface) {
-    if (!layerSurface)
-        return false;
-
-    const auto& ns = layerSurface->m_namespace;
-
+static bool shouldGlassLayer(const std::string& ns) {
     // Exclusion takes priority
     if (g_pGlobalState->layerNamespaceExclude.contains(ns))
         return false;
@@ -419,6 +415,39 @@ static void refreshSurfaceObserver() {
     BackgroundDamageObserver::refreshEnabled();
 }
 
+// A popup takes the parent's material but has its own mask, bounds and
+// cached backdrop. Sharing the bar's state would replace the bar's lens.
+static std::shared_ptr<CGlassLayerSurface> layerState(const PHLLS& layer, const SP<CWLSurfaceResource>& resource) {
+    auto& state = g_pGlobalState->layerSurfaces[WP<CWLSurfaceResource>(resource)];
+    if (!state || state->getLayerSurface() != layer)
+        state = std::make_shared<CGlassLayerSurface>(layer);
+    return state;
+}
+
+static CGlassLayerPassElement::SGlassLayerPassData layerPass(const std::shared_ptr<CGlassLayerSurface>& state, PHLMONITOR monitor, float alpha) {
+    // Requested here, while the pass is built: a pre-surface element that
+    // simplify() discards still keeps the backdrop alive.
+    const bool xray = state->resolveXray();
+    if (xray)
+        Backdrop::request(monitor);
+
+    // The lens model (docs/model.md) draws its glass in the pre-surface
+    // element, under the layer, and needs neither redirect nor composite.
+    const bool model = state->usesModel(monitor);
+    state->setModelActive(model);
+
+    // Pre-surface: sample+blur background, redirect currentFB → temp FBO
+    CGlassLayerPassElement::SGlassLayerPassData preData{state, alpha, xray, model, {}};
+    // the windows drawn before this layer that its panes may read, with room
+    // for the furthest a pane reads beyond its outline
+    if (xray && model && Tuning::seeWindows()) {
+        constexpr double PANE_REACH = 160.0;
+        if (const auto box = state->pixelBox(monitor))
+            preData.under = Beneath::under(monitor, box->copy().expand(PANE_REACH), nullptr);
+    }
+    return preData;
+}
+
 using renderLayerFn = void (*)(Render::IHyprRenderer*, Render::CRenderContext&, PHLLS, PHLMONITOR, const Time::steady_tp&, bool, bool, bool);
 
 static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext& ctx, PHLLS layerSurface, PHLMONITOR monitor,
@@ -455,29 +484,18 @@ static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext
         return;
     }
 
-    // Prune dead layer surfaces whose weak_ptr has expired (layer was destroyed
-    // but never got a replacement at the same raw pointer address)
     std::erase_if(g_pGlobalState->layerSurfaces, [](const auto& pair) {
-        return !pair.second->getLayerSurface();
+        return pair.first.expired() || !pair.second->getLayerSurface();
     });
 
-    // Only inject glass on the main surface pass, not popups
-    if (!popups && config.layersEnabled && **config.layersEnabled && shouldGlassLayer(layerSurface)) {
-        // Lazy-create per-layer state, replacing stale entries whose weak ref died
-        // (can happen when a new CLayerSurface is allocated at the same address)
-        auto* rawPtr = layerSurface.get();
-        auto& layerStates = g_pGlobalState->layerSurfaces;
-        auto it = layerStates.find(rawPtr);
-        if (it != layerStates.end() && !it->second->getLayerSurface()) {
-            it->second = std::make_shared<CGlassLayerSurface>(layerSurface);
-        } else if (it == layerStates.end()) {
-            it = layerStates.emplace(rawPtr, std::make_shared<CGlassLayerSurface>(layerSurface)).first;
-        }
-
-        if (!layerSurface->mapped()) {
+    // Hyprland emits each popup separately in the later surface pass.
+    if (!popups && layerSurface && config.layersEnabled && **config.layersEnabled && shouldGlassLayer(layerSurface->m_namespace)) {
+        const auto resource = layerSurface->wlSurface() ? layerSurface->wlSurface()->resource() : nullptr;
+        if (!resource || !layerSurface->mapped()) {
             ((renderLayerFn)g_pGlobalState->renderLayerHook->m_original)(thisptr, ctx, layerSurface, monitor, now, popups, lockscreen, workspaceScene);
             return;
         }
+        const auto state = layerState(layerSurface, resource);
 
         float alpha = layerSurface->alpha().getTotal();
         if (alpha < 0.001f) {
@@ -487,32 +505,14 @@ static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext
 
         // nothing to glass this frame (region mode without a bound region, or an
         // explicit empty region): render as Hyprland normally would
-        const auto maskSource = it->second->resolveMaskSource();
+        const auto maskSource = state->resolveMaskSource();
         if (maskSource == CGlassLayerSurface::EMaskSource::NONE) {
             ((renderLayerFn)g_pGlobalState->renderLayerHook->m_original)(thisptr, ctx, layerSurface, monitor, now, popups, lockscreen, workspaceScene);
             return;
         }
 
-        // Requested here, while the pass is built: a pre-surface element that
-        // simplify() discards still keeps the backdrop alive.
-        const bool xray = it->second->resolveXray();
-        if (xray)
-            Backdrop::request(monitor);
-
-        // The lens model (docs/model.md) draws its glass in the pre-surface
-        // element, under the layer, and needs neither redirect nor composite.
-        const bool model = it->second->usesModel(monitor);
-        it->second->setModelActive(model);
-
-        // Pre-surface: sample+blur background, redirect currentFB → temp FBO
-        CGlassLayerPassElement::SGlassLayerPassData preData{it->second, alpha, xray, model, {}};
-        // the windows drawn before this layer that its panes may read, with room
-        // for the furthest a pane reads beyond its outline
-        if (xray && model && Tuning::seeWindows()) {
-            constexpr double PANE_REACH = 160.0;
-            if (const auto box = LayerGeometry::computeLayerBox(layerSurface, monitor))
-                preData.under = Beneath::under(monitor, box->copy().expand(PANE_REACH), nullptr);
-        }
+        auto preData = layerPass(state, monitor, alpha);
+        const bool model = preData.model;
         VetroRender::context().m_pass.add(makeUnique<CGlassLayerPassElement>(preData));
 
         const bool manageBlur = config.layersManageBlur && **config.layersManageBlur;
@@ -530,11 +530,11 @@ static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext
 
         // Post-surface: restore currentFB, apply glass masked by temp FBO alpha, blit surface
         if (!model) {
-            CGlassLayerCompositeElement::SGlassLayerCompositeData postData{it->second, alpha, maskSource};
+            CGlassLayerCompositeElement::SGlassLayerCompositeData postData{state, alpha, maskSource};
             VetroRender::context().m_pass.add(makeUnique<CGlassLayerCompositeElement>(postData));
         }
 
-        it->second->damageIfMoved();
+        state->damageIfMoved();
         return;
     }
 
@@ -558,6 +558,55 @@ using renderPassAddFn = void (*)(Render::CRenderPass*, UP<IPassElement>&&);
 
 static void callOriginalRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
     ((renderPassAddFn)g_pGlobalState->renderPassAddHook->m_original)(pass, std::move(el));
+}
+
+// Omarchy PopupCard is an xdg_popup belonging to the bar. Its parent
+// supplies the policy, while getTexBox includes the actual anchor and
+// the compositor's corrections near a screen edge.
+static bool glassBarPopup(Render::CRenderPass* pass, UP<IPassElement>& el, CSurfacePassElement& surface) {
+    auto& data = surface.m_data;
+    const auto& layer = data.pLS;
+    const auto& config = g_pGlobalState->config;
+    if (!layer || !data.surface || !layer->mapped() || !data.surface->m_mapped ||
+        !config.layersEnabled || !**config.layersEnabled ||
+        (layer->m_namespace != "vetro:bar" && layer->m_namespace != "omarchy-bar" && layer->m_namespace != "hyprland-shell:bar") ||
+        VetroRender::context().m_renderingSnapshot || RenderGuards::isForeignRender() ||
+        (g_pSessionLockManager && g_pSessionLockManager->isSessionLocked()))
+        return false;
+
+    // With the stock shell, Vetro paints a separate strip under Omarchy's
+    // bar. Its cards still belong to omarchy-bar. Honor an explicit rule for
+    // that namespace first, including an exclusion.
+    static const std::string strip = "vetro:barglass";
+    const auto& ns = layer->m_namespace;
+    const bool useStrip = ns == "omarchy-bar" && !g_pGlobalState->layerNamespaceFilter.contains(ns) &&
+                          g_pGlobalState->layerNamespaceFilter.contains(strip);
+    const auto& material = useStrip ? strip : ns;
+    if (g_pGlobalState->layerNamespaceExclude.contains(ns) || !shouldGlassLayer(material))
+        return false;
+
+    const auto monitor = data.pMonitor.lock();
+    const float alpha = std::clamp(data.alpha * data.fadeAlpha, 0.f, 1.f);
+    if (!monitor || alpha < 0.001f || !data.texture || data.texture->m_opaque)
+        return false;
+
+    auto box = surface.getTexBox();
+    if (!SubsurfaceGeometry::toPixelBox(box, monitor))
+        return false;
+    const auto state = layerState(layer, data.surface);
+    state->setPopup(data.surface, box.translate(monitor->m_position), material);
+    auto pre = layerPass(state, monitor, alpha);
+    const bool model = pre.model;
+    if (config.layersManageBlur && **config.layersManageBlur)
+        data.blur = false;
+    callOriginalRenderPassAdd(pass, makeUnique<CGlassLayerPassElement>(pre));
+    callOriginalRenderPassAdd(pass, std::move(el));
+    if (!model) {
+        CGlassLayerCompositeElement::SGlassLayerCompositeData post{state, alpha, CGlassLayerSurface::EMaskSource::ALPHA_THRESHOLD};
+        callOriginalRenderPassAdd(pass, makeUnique<CGlassLayerCompositeElement>(post));
+    }
+    state->damageIfMoved();
+    return true;
 }
 
 // Same enable/disable resolution as the window's own glass (tags, global
@@ -604,6 +653,12 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
         return;
     }
 
+    // Only CSurfacePassElement reports EK_SURFACE. Bar popups are
+    // independent of opt-in application subsurfaces.
+    auto* surfaceEl = static_cast<CSurfacePassElement*>(el.get());
+    if (surfaceEl->m_data.popup && glassBarPopup(pass, el, *surfaceEl))
+        return;
+
     // Feature off (never enabled, or turned off this session): skip every
     // further check below, including the per-window glassDecorationFor()
     // lookup and any per-surface state map access — no item was ever
@@ -624,9 +679,6 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
         return;
     }
 
-    // CSurfacePassElement is the only IPassElement whose type() returns
-    // EK_SURFACE (checked above), so this cast can't fail.
-    auto*       surfaceEl = static_cast<CSurfacePassElement*>(el.get());
     const auto& data      = surfaceEl->m_data;
     const auto  monitor   = data.pMonitor.lock();
 

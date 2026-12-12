@@ -12,6 +12,8 @@
 #include <GLES3/gl32.h>
 #include <hyprland/src/managers/SessionLockManager.hpp>
 #include <hyprland/src/protocols/LayerShell.hpp>
+#include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/desktop/view/WLSurface.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprutils/math/Misc.hpp>
@@ -23,7 +25,7 @@ static CBox transformedLayerBox(CBox pixelBox, PHLMONITOR monitor) {
 }
 
 CGlassLayerSurface::CGlassLayerSurface(PHLLS layerSurface)
-    : m_layerSurface(layerSurface) {
+    : m_layerSurface(layerSurface), m_materialNamespace(layerSurface->m_namespace) {
 }
 
 CGlassLayerSurface::~CGlassLayerSurface() {
@@ -86,7 +88,7 @@ std::string CGlassLayerSurface::resolvePresetName() const {
         const auto layerSurface = m_layerSurface.lock();
         if (layerSurface) {
             const auto& nsPresets = g_pGlobalState->layerNamespacePresets;
-            auto it = nsPresets.find(layerSurface->m_namespace);
+            auto it = nsPresets.find(m_materialNamespace);
             if (it != nsPresets.end())
                 return it->second;
         }
@@ -110,7 +112,7 @@ std::string CGlassLayerSurface::resolvePresetName() const {
 ELayerMaskMode CGlassLayerSurface::resolveMaskMode() const {
     if (const auto layerSurface = m_layerSurface.lock()) {
         const auto& overrides = g_pGlobalState->layerNamespaceMaskModes;
-        if (auto it = overrides.find(layerSurface->m_namespace); it != overrides.end())
+        if (auto it = overrides.find(m_materialNamespace); it != overrides.end())
             return it->second;
     }
 
@@ -120,6 +122,9 @@ ELayerMaskMode CGlassLayerSurface::resolveMaskMode() const {
 }
 
 CGlassLayerSurface::EMaskSource CGlassLayerSurface::resolveMaskSource() const {
+    // A region supplied by the bar is in the bar's own coordinate space.
+    if (m_popupBox)
+        return EMaskSource::ALPHA_THRESHOLD;
     const auto layerSurface = m_layerSurface.lock();
     const auto wlSurface    = layerSurface ? layerSurface->wlSurface() : nullptr; // root surface only
     const bool hasEffect    = wlSurface && wlSurface->m_hasBackgroundEffect;
@@ -141,7 +146,7 @@ CGlassLayerSurface::EMaskSource CGlassLayerSurface::resolveMaskSource() const {
 bool CGlassLayerSurface::liveResampleEnabled() const {
     if (const auto layerSurface = m_layerSurface.lock()) {
         const auto& overrides = g_pGlobalState->layerNamespaceLiveResample;
-        if (auto it = overrides.find(layerSurface->m_namespace); it != overrides.end())
+        if (auto it = overrides.find(m_materialNamespace); it != overrides.end())
             return it->second;
     }
 
@@ -150,7 +155,46 @@ bool CGlassLayerSurface::liveResampleEnabled() const {
 }
 
 PHLLS CGlassLayerSurface::getLayerSurface() const {
+    if (m_popupBox) {
+        const auto popup = m_popup.lock();
+        if (!popup || !popup->m_mapped)
+            return nullptr;
+    }
     return m_layerSurface.lock();
+}
+
+SP<CWLSurfaceResource> CGlassLayerSurface::maskSurface() const {
+    if (m_popupBox)
+        return m_popup.lock();
+    const auto layer = m_layerSurface.lock();
+    return layer && layer->wlSurface() ? layer->wlSurface()->resource() : nullptr;
+}
+
+void CGlassLayerSurface::setPopup(const SP<CWLSurfaceResource>& surface, const CBox& box, const std::string& materialNamespace) {
+    if (m_popupBox && *m_popupBox != box) {
+        if (g_pHyprRenderer)
+            g_pHyprRenderer->damageBox(m_popupBox->copy().expand(paddingPx()));
+        m_backgroundDirty = true;
+    }
+    m_materialNamespace = materialNamespace;
+    m_popup = surface;
+    m_popupBox = box;
+}
+
+CBox CGlassLayerSurface::globalBox() const {
+    if (m_popupBox)
+        return *m_popupBox;
+    const auto layer = m_layerSurface.lock();
+    if (!layer)
+        return {};
+    return {layer->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT),
+            layer->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT)};
+}
+
+std::optional<CBox> CGlassLayerSurface::pixelBox(PHLMONITOR monitor) const {
+    if (!getLayerSurface())
+        return std::nullopt;
+    return LayerGeometry::toPixels(globalBox(), monitor);
 }
 
 CRegion CGlassLayerSurface::transformedBlurRegion(PHLMONITOR monitor, const CBox& rawBox) const {
@@ -210,8 +254,9 @@ void CGlassLayerSurface::damageIfMoved() {
     if (!layerSurface)
         return;
 
-    const auto currentPosition = layerSurface->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
-    const auto currentSize     = layerSurface->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+    const auto box = globalBox();
+    const auto currentPosition = box.pos();
+    const auto currentSize     = box.size();
     if (currentSize.x <= 0.0 || currentSize.y <= 0.0 ||
         !std::isfinite(currentPosition.x) || !std::isfinite(currentPosition.y) ||
         !std::isfinite(currentSize.x) || !std::isfinite(currentSize.y))
@@ -252,8 +297,7 @@ void CGlassLayerSurface::damageSampleRegion() {
 
     const auto monitor = layerSurface->m_monitor.lock();
     const float scale = monitor ? monitor->m_scale : 1.0f;
-    auto box = CBox{layerSurface->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT),
-                    layerSurface->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT)};
+    auto box = globalBox();
     box.expand(GlassRenderer::SAMPLE_PADDING_PX / scale).noNegativeSize();
     if (box.w > 0.0 && box.h > 0.0 &&
         std::isfinite(box.x) && std::isfinite(box.y) && std::isfinite(box.w) && std::isfinite(box.h))
@@ -292,7 +336,7 @@ void CGlassLayerSurface::sampleAndRedirect(PHLMONITOR monitor, float alpha, bool
     if (!source)
         return;
 
-    auto layerBox = LayerGeometry::computeLayerBox(layerSurface, monitor);
+    auto layerBox = pixelBox(monitor);
     if (!layerBox)
         return;
 
@@ -468,7 +512,7 @@ void CGlassLayerSurface::compositeAndRestore(PHLMONITOR monitor, float alpha, EM
     if (!target)
         return;
 
-    auto layerBox = LayerGeometry::computeLayerBox(layerSurface, monitor);
+    auto layerBox = pixelBox(monitor);
     if (!layerBox)
         return;
 
@@ -504,26 +548,14 @@ void CGlassLayerSurface::compositeAndRestore(PHLMONITOR monitor, float alpha, EM
 
     switch (maskSource) {
         case EMaskSource::ALPHA_THRESHOLD: {
-            const auto& cfg     = g_pGlobalState->config;
-            float maskThreshold = cfg.layersMaskThreshold ? static_cast<float>(**cfg.layersMaskThreshold) : 0.001f;
-            auto threshIt = g_pGlobalState->layerNamespaceMaskThresholds.find(layerSurface->m_namespace);
-            if (threshIt != g_pGlobalState->layerNamespaceMaskThresholds.end())
-                maskThreshold = threshIt->second;
-
-            // The temp FBO stores the layer after Hyprland applies fade alpha. Keep
-            // mask_threshold relative to the layer's content alpha, otherwise fade-out
-            // makes the mask fall below threshold early and the glass blinks off.
+            // The temp FBO stores faded alpha. Keep the cut relative to
+            // the original surface throughout Hyprland's fade.
+            float threshold, feather;
+            resolveMaskLimits(threshold, feather);
+            const float fade        = std::clamp(alpha, 0.0f, 1.0f);
             maskInfo.maskMode       = 0;
-            maskInfo.alphaThreshold = maskThreshold * std::clamp(alpha, 0.0f, 1.0f);
-
-            // Region mode leaves coverage at 0: the app's region alone decides where glass goes.
-            float coverage  = cfg.layersMaskFeather ? static_cast<float>(**cfg.layersMaskFeather) : 0.0f;
-            auto coverageIt = g_pGlobalState->layerNamespaceMaskFeathers.find(layerSurface->m_namespace);
-            if (coverageIt != g_pGlobalState->layerNamespaceMaskFeathers.end())
-                coverage = coverageIt->second;
-            // Capped so full-alpha content still gets full-strength glass.
-            coverage          = std::clamp(coverage, 0.0f, std::max(0.0f, 1.0f - maskThreshold));
-            maskInfo.coverage = coverage * std::clamp(alpha, 0.0f, 1.0f);
+            maskInfo.alphaThreshold = threshold * fade;
+            maskInfo.coverage       = feather * fade;
             break;
         }
         case EMaskSource::PROTOCOL_REGION: {

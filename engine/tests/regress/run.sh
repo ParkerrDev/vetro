@@ -4,6 +4,7 @@
 #   run.sh pictures OLD.so NEW.so [SCENE ...]   the same scenes through both builds, pixel by pixel
 #   run.sh cost OLD.so NEW.so [ROUNDS [SECONDS]]  the benchmark scene's GPU time per frame, alternating
 #   run.sh inspect OLD NEW [SCENE]               what each build decided for a scene (hyprctl hyprglass model and panes)
+#   run.sh popups NEW.so                        independent glass for bar cards only
 #   run.sh start | stop                          the hidden nested compositor by hand
 #
 # Each build is loaded into a nested compositor of its own on a hidden workspace,
@@ -21,7 +22,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/nest.sh"
 
 SCENES_DEFAULT="desk desk-light full dimmed"
-NAMESPACES="lab:bar lab:launch lab:weather lab:notif lab:menu lab:full"
+NAMESPACES="lab:bar lab:launch lab:weather lab:notif lab:menu lab:full vetro:bar vetro:barglass"
 
 scene_value() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], sys.argv[3]))' "$W/scenes/$1.json" "$2" "$3"; }
 
@@ -143,6 +144,20 @@ decisions() {
   nest_stop
 }
 
+# Omarchy's own bar gets its material from the separate Vetro strip.
+# lab:bar also gets glass, but its popup must be left to the compositor.
+popups() {
+  nest_prepare
+  decisions new "$1" popups || return 1
+  local report="$W/out/new-decisions.txt"
+  grep -F 'bar' "$report"
+  grep -qF 'vetro:bar: lens model' "$report" &&
+    grep -qF 'vetro:bar popup: lens model' "$report" &&
+    grep -qF 'omarchy-bar popup: lens model' "$report" &&
+    grep -qF 'lab:bar: lens model' "$report" &&
+    ! grep -qF 'lab:bar popup:' "$report"
+}
+
 inspect() {
   local old="$1" new="$2" scene="${3:-desk}"
   nest_prepare
@@ -152,6 +167,7 @@ inspect() {
 }
 
 case "${1:-}" in
+  popups) shift; popups "$@" ;;
   inspect) shift; inspect "$@" ;;
   pictures) shift; pictures "$@" ;;
   cost) shift; cost "$@" ;;
