@@ -68,7 +68,10 @@ bool CGlassLayerPassElement::needsLiveBlur(Render::CRenderContext& ctx) {
     // frame. One that does not needs this hint: it un-occludes the background
     // under opaque windows so the snapshot copy picks it up this frame.
     // Windows under it are read from the frame, which must be drawn there.
-    return !(m_data.xray && m_data.under.empty() && m_data.layerState->xraySnapshotCovers(VetroRender::context().m_data.pMonitor.lock()));
+    const auto monitor = VetroRender::context().m_data.pMonitor.lock();
+    if (!m_data.xray || !m_data.layerState->xraySnapshotCovers(monitor))
+        return true;
+    return !m_data.under.empty() && (!m_data.model || !m_data.layerState->canReusePage(monitor, m_data.under));
 }
 
 bool CGlassLayerPassElement::needsPrecomputeBlur(Render::CRenderContext& ctx) {

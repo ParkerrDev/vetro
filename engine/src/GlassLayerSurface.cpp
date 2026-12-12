@@ -275,8 +275,10 @@ void CGlassLayerSurface::damageIfMoved() {
 
         damageSampleRegion();
 
-        if (const auto monitor = layerSurface->m_monitor.lock())
-            g_pGlobalState->bumpSceneGeneration(monitor);
+        // A popup is drawn above the scene. Opening, moving or resizing
+        // it cannot change the pixels under any of the windows.
+        if (!m_popupBox)
+            g_pGlobalState->bumpSceneGeneration(layerSurface->m_monitor.lock());
     } else if (const auto& config = g_pGlobalState->config;
                config.layersForceLiveResample && **config.layersForceLiveResample) {
         // keep frames flowing so the forced per-frame resample actually runs

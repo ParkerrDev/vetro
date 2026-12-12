@@ -219,6 +219,10 @@ class CLayer {
     // What the layer is waiting for, in words, for `hyprctl hyprglass panes`.
     [[nodiscard]] std::string describeState() const;
 
+    // One rounded popup with client alpha. No outline search or GPU readback.
+    void updateCard(const Vector2D& size, const GlassParams& params, const GlassQuartz& quartz, float radius);
+    [[nodiscard]] bool isCard() const noexcept { return m_cardRadius >= 0.0f; }
+
     // Brings the field and the list of panes up to date with what the layer
     // drew. Returns false when there is nothing to draw glass on yet.
     [[nodiscard]] bool update(const SMaskSource& mask, const Vector2D& boxSize, const GlassParams& params, const SP<Render::IFramebuffer>& caller);
@@ -281,6 +285,7 @@ class CLayer {
     void setPaneUniforms(CProgram& program, const SPane& pane, const CBox& layerBox) const;
     void releaseGl();
 
+    float       m_cardRadius = -1.0f;
     GlassParams m_params{};
     GlassLayout m_layout{};  // how the field, the shadow and the pane map are laid out
     GlassReaches m_reaches{};

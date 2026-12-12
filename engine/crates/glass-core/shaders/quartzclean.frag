@@ -23,6 +23,10 @@ float covered(vec2 p, vec4 box, vec2 corner) {
     float r        = clamp(corner.x, 0.0, min(halfSize.x, halfSize.y));
     float n        = max(corner.y, 1.01);
     vec2  q        = abs(p - (box.xy + halfSize)) - halfSize + vec2(r);
+    // The straight sides and all pixels beyond the box are exact here.
+    float side = max(q.x, q.y) - r;
+    if (side >= 0.5 || min(q.x, q.y) <= 0.0)
+        return clamp(0.5 - side, 0.0, 1.0);
     vec2  m        = max(q, vec2(0.0));
     float dist     = pow(pow(m.x, n) + pow(m.y, n), 1.0 / n) + min(max(q.x, q.y), 0.0) - r;
     return clamp(0.5 - dist, 0.0, 1.0);
@@ -33,7 +37,7 @@ void main() {
     vec2  p    = vec2(at) + 0.5;
     float seen = 0.0;
     for (int i = 0; i < 16; ++i) {
-        if (i >= count)
+        if (i >= count || seen >= 1.0)
             break;
         seen = max(seen, covered(p, boxes[i], corners[i]));
     }

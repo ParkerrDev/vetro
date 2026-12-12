@@ -50,7 +50,7 @@ uniform vec2 invFieldSize;    // 1 / device pixels the field texture spans
 uniform vec2 seedMargin;      // device pixels of the outline's field left and above the box, one texel a pixel
 uniform ivec2 seedHigh;       // the last texel of the outline's field that holds data
 uniform float pointScale;     // device pixels in a point
-uniform int analytic;         // 1 for a window's pane: the shape is the rectangle below, not the layer's outline
+uniform int analytic;         // 0 for a layer, 1 for a window, 2 for a masked bar popup
 uniform vec2 rectCenter;      // box-local device pixels
 uniform vec2 rectHalf;
 uniform float rectRadius;     // device pixels
@@ -268,6 +268,12 @@ void roundedRect(vec2 p, vec2 halfSize, float radius, float power, out float dis
     float r = clamp(radius, 0.0, min(halfSize.x, halfSize.y));
     float n = max(power, 1.01);
     vec2  q = abs(p) - halfSize + vec2(r);
+    // Along straight edges the distance and normal need no powers.
+    if (min(q.x, q.y) <= 0.0) {
+        dist = max(q.x, q.y) - r;
+        nrm = sign(p + vec2(TINY)) * (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+        return;
+    }
     vec2  m = max(q, vec2(0.0));
     float corner = pow(pow(m.x, n) + pow(m.y, n), 1.0 / n);
     dist = corner + min(max(q.x, q.y), 0.0) - r;
@@ -359,9 +365,16 @@ void main() {
     // (under half the cut-off) is never glass.
     float drawn;
     float dist; vec2 nrm;
-    if (analytic == 1) {
+    float maskOpacity = 1.0;
+    if (analytic != 0) {
         roundedRect(p - rectCenter, rectHalf, rectRadius, rectPower, dist, nrm);
         drawn = clamp(0.5 - dist, 0.0, 1.0);
+        if (analytic == 2) {
+            // Keep the real card silhouette as it scales and fades. The
+            // analytical outline supplies only the lens and its lighting.
+            maskOpacity = clamp(alphaAt(p) / max(2.0 * maskThreshold, EPS), 0.0, 1.0);
+            drawn = 1.0;
+        }
     } else {
         float own = alphaAt(p);
         drawn = clamp((own - 0.5 * maskThreshold) / max(maskThreshold, EPS), 0.0, 1.0);
@@ -563,9 +576,9 @@ void main() {
     // 11. the dark rim beside the face: black over what is there, as much as
     //     the bias takes away
     float rim   = rimDark * (1.0 - cover);
-    float alpha = (cover + rim) * opacity;
+    float alpha = (cover + rim) * opacity * maskOpacity;
     if (alpha < TINY)
         discard;
     // outRGB is the face weighted by its coverage already (it was mixed over black)
-    fragColor = vec4(clamp(outRGB, 0.0, 1.0) * opacity, alpha);
+    fragColor = vec4(clamp(outRGB, 0.0, 1.0) * opacity * maskOpacity, alpha);
 }

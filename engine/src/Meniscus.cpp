@@ -397,6 +397,8 @@ void CLayer::uploadFit(const std::vector<uint8_t>& fit, int width, int height) {
 }
 
 void CLayer::contentChanged(const std::optional<CBox>& box) {
+    if (isCard())
+        return;
     // No box means everything may have changed: wider than any layer can be.
     widen(m_candidate, box.value_or(CBox{-1e6, -1e6, 2e6, 2e6}));
     m_checkWanted  = true;
@@ -611,6 +613,24 @@ void CLayer::uploadLensTable() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GLASS_LENS_TABLE_SIZE, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, texels.data());
     glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void CLayer::updateCard(const Vector2D& size, const GlassParams& params, const GlassQuartz& quartz, float radius) {
+    const bool resized = size != m_boxSize;
+    const bool resample = resized || quartz.blur != m_quartz.blur || quartz.reach != m_quartz.reach;
+    m_cardRadius = std::max(0.0f, radius);
+    m_boxSize = size;
+    m_params = params;
+    m_quartz = quartz;
+    m_fieldValid = m_panesKnown = true;
+    m_contentDirty = m_checkWanted = false;
+    (void)glass_reaches(&m_params, 0, &m_reaches);
+    if (m_panes.empty())
+        m_panes.emplace_back();
+    auto& card = m_panes.front();
+    card.box = CBox{{}, size};
+    card.shortSide = std::min(size.x, size.y);
+    card.dirty = card.dirty || resample;
 }
 
 bool CLayer::update(const SMaskSource& mask, const Vector2D& boxSize, const GlassParams& params, const SP<Render::IFramebuffer>& caller) {
@@ -1957,7 +1977,9 @@ void CLayer::sampleQuartz(SPane& pane, const SP<Render::IFramebuffer>& source, c
         pane.page     = source;
         pane.pageRect = CBox{{}, source->m_size};
         pane.blurred  = Backdrop::blurred(monitor, caller, m_quartz.blur * scale);
-        pane.sampled  = pane.pageRect;
+        // sampled tracks the area this pane reads. pageRect describes the
+        // whole shared texture, which would miss the cache every frame.
+        pane.sampled  = quartzRect(pane, boxPosition, source->m_size);
         pane.frost.reset();
         pane.sharp.reset();
         pane.layered     = false;
@@ -2022,19 +2044,30 @@ void CLayer::drawQuartz(const SP<Render::IFramebuffer>& target, const CBox& laye
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
 
     bindQuartzBlock(m_quartz);
-    glUniform1i(program.uniform("analytic"), 0);
+    glUniform1i(program.uniform("analytic"), isCard() ? 2 : 0);
     glUniform1f(program.uniform("lightGain"), 1.0f);
 
-    if (!m_seeds || !m_field)
-        return;
-    bindTexture(GL_TEXTURE1, m_seeds->getTexture());
-    glUniform1i(program.uniform("seedTex"), 1);
-    bindTexture(GL_TEXTURE4, m_field->getTexture());
-    glUniform1i(program.uniform("fieldTex"), 4);
-    glUniform2f(program.uniform("fieldMargin"), static_cast<float>(m_margin), static_cast<float>(m_margin));
-    glUniform2f(program.uniform("invFieldSize"), 1.0f / (static_cast<float>(m_fieldTexels.x) * m_fieldScale), 1.0f / (static_cast<float>(m_fieldTexels.y) * m_fieldScale));
-    glUniform2f(program.uniform("seedMargin"), static_cast<float>(m_margin), static_cast<float>(m_margin));
-    glUniform2i(program.uniform("seedHigh"), static_cast<int>(m_seedTexels.x) - 1, static_cast<int>(m_seedTexels.y) - 1);
+    if (isCard()) {
+        const float w = static_cast<float>(layerBox.w * 0.5);
+        const float h = static_cast<float>(layerBox.h * 0.5);
+        glUniform2f(program.uniform("rectCenter"), w, h);
+        glUniform2f(program.uniform("rectHalf"), w, h);
+        glUniform1f(program.uniform("rectRadius"), m_cardRadius);
+        glUniform1f(program.uniform("rectPower"), 2.0f);
+    } else {
+        if (!m_seeds || !m_field) {
+            unbindQuartz();
+            return;
+        }
+        bindTexture(GL_TEXTURE1, m_seeds->getTexture());
+        glUniform1i(program.uniform("seedTex"), 1);
+        bindTexture(GL_TEXTURE4, m_field->getTexture());
+        glUniform1i(program.uniform("fieldTex"), 4);
+        glUniform2f(program.uniform("fieldMargin"), static_cast<float>(m_margin), static_cast<float>(m_margin));
+        glUniform2f(program.uniform("invFieldSize"), 1.0f / (static_cast<float>(m_fieldTexels.x) * m_fieldScale), 1.0f / (static_cast<float>(m_fieldTexels.y) * m_fieldScale));
+        glUniform2f(program.uniform("seedMargin"), static_cast<float>(m_margin), static_cast<float>(m_margin));
+        glUniform2i(program.uniform("seedHigh"), static_cast<int>(m_seedTexels.x) - 1, static_cast<int>(m_seedTexels.y) - 1);
+    }
     glUniform1f(program.uniform("pointScale"), static_cast<float>(monitor->m_scale));
     bindMask(GL_TEXTURE2, mask.texture);
     glUniform1i(program.uniform("maskTex"), 2);
