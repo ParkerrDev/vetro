@@ -22,6 +22,22 @@ Singleton {
   // know there is one to open.
   property bool centerAvailable: false
 
+  // A toast already belongs to the history. Let the open centre own its
+  // presentation on that output until this showing ends. Other outputs
+  // keep their own timers and the daemon still owns the notification.
+  property string centerScreen: ""
+  onCenterScreenChanged: {
+    if (centerScreen)
+      for (const note of toasts)
+        note.foldedInto = centerScreen;
+  }
+
+  function visibleToasts(screenName, limit) {
+    if (screenName === centerScreen)
+      return [];
+    return toasts.filter(note => note.foldedInto !== screenName).slice(0, limit);
+  }
+
   // What the daemon says.
   readonly property bool running: daemon.running
   property bool owner: false
@@ -107,8 +123,10 @@ Singleton {
       break;
     case "toast": {
       const note = find(event.id);
-      if (note)
+      if (note) {
+        note.foldedInto = event.up ? centerScreen : "";
         note.up = !!event.up;
+      }
       break;
     }
     case "closed":
@@ -142,6 +160,7 @@ Singleton {
       resident: !!event.resident,
       passing: !!event.transient,
       time: Number(event.time ?? 0),
+      foldedInto: centerScreen,
       up: !!(event.toast && event.toast.up)
     };
     let note = find(event.id);
@@ -176,6 +195,7 @@ Singleton {
     // seconds since 1970
     property real time: 0
     property bool up: false
+    property string foldedInto: ""
 
     readonly property bool critical: urgency === 2
     readonly property var buttons: actions.filter(action => action.key !== "default" && action.label !== "")

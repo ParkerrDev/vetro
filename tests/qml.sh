@@ -38,6 +38,7 @@ fi
 mkdir -p "$WORK/cfg"
 ln -s /usr/share/omarchy/shell/Commons "$WORK/cfg/Commons"
 ln -s /usr/share/omarchy/shell/Ui "$WORK/cfg/Ui"
+ln -s "$REPO/shell/vetro.lib" "$WORK/cfg/vetro.lib"
 cp "$REPO/tests/qml/shell.qml" "$WORK/cfg/shell.qml"
 ln -s "$REPO" "$H/.config/omarchy/plugins/vetro.marketplace"
 

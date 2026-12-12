@@ -2,13 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Widgets
 
 // One notification as a card: its picture or app icon, the summary with how
 // long ago it came, the body, and its buttons. A click does what it offers
-// (its default action, or what it asked to run); the cross, shown under the
-// pointer, dismisses it.
+// (its default action, or what it asked to run). The trash button removes it.
 //
 // As a toast the card is a pane of its own, the film over the glass. In the
 // centre it lies on the centre's pane, as a well, and is swiped to the right
@@ -191,32 +191,43 @@ Item {
             font.pointSize: Look.large
           }
 
-          // How long ago, and in its place under the pointer, the cross.
+          // The centre keeps the time and the remove action visible together.
           Item {
-            implicitWidth: Math.max(ago.implicitWidth, 22)
-            implicitHeight: 22
+            implicitWidth: card.inCenter ? ago.implicitWidth + 32 : Math.max(ago.implicitWidth, 24)
+            implicitHeight: 24
 
             Label {
               id: ago
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              visible: !card.hovered
+              anchors.rightMargin: card.inCenter ? 32 : 0
+              visible: card.inCenter || !card.hovered
               text: Notifications.ago(card.note.time)
               color: Look.quiet
               font.pointSize: Look.small
             }
             Rectangle {
               anchors.right: parent.right
-              width: 22
-              height: 22
-              radius: 11
-              visible: card.hovered
-              color: closing.hovered ? Look.wellLit : Look.wellHover
+              width: 24
+              height: 24
+              radius: 12
+              visible: card.inCenter || card.hovered
+              color: closing.hovered || activeFocus ? Look.wellLit : "transparent"
+              Accessible.role: Accessible.Button
+              Accessible.name: "Remove notification"
+              Accessible.onPressAction: Notifications.dismiss(card.note.id)
+              activeFocusOnTab: card.inCenter
+              Keys.onSpacePressed: Notifications.dismiss(card.note.id)
+              Keys.onReturnPressed: Notifications.dismiss(card.note.id)
+              Controls.ToolTip.visible: closing.hovered
+              Controls.ToolTip.delay: 550
+              Controls.ToolTip.text: Accessible.name
 
               Icon {
                 anchors.centerIn: parent
-                name: "close"
-                size: 14
+                name: "delete"
+                size: 16
+                color: closing.hovered || parent.activeFocus ? Look.text : Look.quiet
               }
               HoverHandler {
                 id: closing

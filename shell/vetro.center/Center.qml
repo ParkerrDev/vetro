@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -32,7 +33,14 @@ Item {
   }
 
   Component.onCompleted: Notifications.centerAvailable = true
-  Component.onDestruction: Notifications.centerAvailable = false
+  Component.onDestruction: {
+    Notifications.centerAvailable = false;
+    Notifications.centerScreen = "";
+  }
+
+  // Follow the actual output chosen for this layer, including hotplug.
+  readonly property string presenting: opened && window.screen ? window.screen.name : ""
+  onPresentingChanged: Notifications.centerScreen = presenting
 
   readonly property real gap: Settings.sideGap
   readonly property int count: Notifications.all.length
@@ -105,12 +113,14 @@ Item {
 
           Round {
             icon: Notifications.dnd ? "do_not_disturb_on" : "notifications"
+            label: Notifications.dnd ? "Turn off Do Not Disturb" : "Turn on Do Not Disturb"
             lit: Notifications.dnd
             onPressed: Notifications.setDnd(!Notifications.dnd)
           }
 
           Round {
-            icon: "clear_all"
+            icon: "delete"
+            label: "Clear all notifications"
             enabled: root.count > 0
             onPressed: Notifications.clear()
           }
@@ -228,7 +238,19 @@ Item {
   component Round: Rectangle {
     id: button
 
+    required property string label
     property string icon: ""
+    Accessible.role: Accessible.Button
+    Accessible.name: label
+    Accessible.onPressAction: if (enabled) pressed()
+    activeFocusOnTab: enabled
+    Keys.onSpacePressed: pressed()
+    Keys.onReturnPressed: pressed()
+    Controls.ToolTip.visible: pointing.hovered
+    Controls.ToolTip.delay: 550
+    Controls.ToolTip.text: label
+    border.width: activeFocus ? 1 : 0
+    border.color: Look.quiet
     property bool lit: false
     signal pressed
 
