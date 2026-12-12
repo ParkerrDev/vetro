@@ -93,7 +93,7 @@ working, but `vetro off` cannot unload it (Hyprland unloads by the path a plugin
 was loaded from, and that has changed) until the next login, and says so.
 
 What needs root is separate, and is best done last: `addons/login/install-system.sh`
-(as root) gives the login screen its new names. The move cannot
+(as your normal user) gives the login screen its new names. The move cannot
 undo that. Afterwards, anything that refers to the old project by name outside
 Vetro needs the same change.
 
