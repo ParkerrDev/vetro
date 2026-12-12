@@ -8,6 +8,7 @@
 set -uo pipefail
 # shellcheck source=lib.sh
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
+TOOLS+=(tar)
 make_bin
 new_home system
 
@@ -56,10 +57,21 @@ run SYSROOT="$R" "$REPO/migrate-system.sh" >/dev/null 2>&1 || fail "migrate-syst
 # no SYSROOT and no root: refused, and nothing is touched
 run "$REPO/addons/login/install-system.sh" >"$WORK/sys3.out" 2>&1
 is "without root and without a SYSROOT it is refused" 1 "$?"
-has "and says why" "$WORK/sys3.out" "needs root"
+has "and says why" "$WORK/sys3.out" "password is required"
 run "$REPO/migrate-system.sh" >/dev/null 2>&1
 is "so is the move" 1 "$?"
 run SYSROOT="$R" "$REPO/addons/login/install-system.sh" --nonsense >/dev/null 2>&1
 is "an unknown word is refused" 2 "$?"
+
+# Both a modified migration and a new greeter file must fail before sudo.
+copy=$WORK/checkout
+mkdir -p "$copy/addons"
+cp -R "$REPO/addons/login" "$copy/addons/"
+cp "$REPO/migrate-system.sh" "$copy/"
+echo '# changed' >>"$copy/migrate-system.sh"
+says "modified migration refused" "differ from the reviewed payload" run "$copy/addons/login/install-system.sh"
+cp "$REPO/migrate-system.sh" "$copy/"
+touch "$copy/addons/login/sddm/vetro/extra.qml"
+says "unexpected greeter file refused" "differ from the reviewed payload" run "$copy/addons/login/install-system.sh"
 
 finish

@@ -1,40 +1,35 @@
 #!/bin/bash
-# The login screen: the SpaceX launch video behind black glass, the next
-# launch and Omarchy's font, as an SDDM theme. It is the only part of Vetro
-# that needs root, so it is not part of install.sh: run it with sudo.
-#
-#   addons/login/install-system.sh            put it in place (and, if the earlier
-#                                             login screen is there, migrate-system.sh
-#                                             clears it away)
-#   addons/login/install-system.sh --remove   Omarchy's own login screen again
-#
-# SYSROOT=DIR does it all under DIR instead of / (what the tests do, and a way
-# to look before leaping).
-#
-# It copies the theme into /usr/share/sddm/themes/vetro (copied, not linked:
-# the sddm user cannot read your home), writes /etc/sddm.conf.d/99-zz-vetro.conf
-# to choose it, and makes /var/lib/vetro, the folder the launch daemon fills
-# with what the login screen shows (the clip, the launch list, your avatar).
+# Run as your normal user. Only the verified login payload crosses into
+# the system install. SYSROOT exercises the same staging without elevation.
 set -euo pipefail
+case ${1:-} in
+  ""|--remove) ;;
+  *) echo "usage: install-system.sh [--remove]" >&2; exit 2 ;;
+esac
+if (( EUID == 0 )); then
+  echo "Run install-system.sh as your normal user, without sudo." >&2
+  exit 1
+fi
 
-HERE=$(dirname "$(readlink -f "$0")")
-SYSROOT=${SYSROOT:-}
-THEMES=$SYSROOT/usr/share/sddm/themes
-CONF_DIR=$SYSROOT/etc/sddm.conf.d
-SHARED=$SYSROOT/var/lib/vetro
-# The folder is the user's, not root's: the daemon writes to it. Whoever asked
-# for sudo, or else whoever owns this checkout.
-owner=${SUDO_USER:-$(stat -c %U "$HERE")}
-
-if [ -z "$SYSROOT" ] && [ "$(id -u)" != 0 ]; then
-  echo "install-system.sh: this needs root (sudo); SYSROOT=DIR tries it under DIR" >&2
+# Review changes to the greeter and migration together before updating this
+# digest. The archive fixes paths, ordering, permissions, ownership and time.
+digest=491203c795812f47e7da5f838c0551751da1b8b61a13d538b4e49fbc1709d9f7
+cd "$(dirname "$(readlink -f "$0")")/../.."
+payload=$(mktemp)
+trap 'rm -f "$payload"' EXIT
+export LC_ALL=C
+unset TAR_OPTIONS
+tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+  --mode=u=rwX,go=rX -cf "$payload" addons/login/sddm/vetro migrate-system.sh
+if [[ $(sha256sum < "$payload") != "$digest  -" ]]; then
+  echo "Login files differ from the reviewed payload. Refusing installation." >&2
   exit 1
 fi
 
 install_theme() {
   mkdir -p "$THEMES" "$CONF_DIR"
   rm -rf "$THEMES/vetro"
-  cp -R "$HERE/sddm/vetro" "$THEMES/vetro"
+  cp -R addons/login/sddm/vetro "$THEMES/vetro"
   install -d -o "$owner" -g "$(id -gn "$owner")" -m 755 "$SHARED"
   cat >"$CONF_DIR/99-zz-vetro.conf" <<'CONF'
 # Vetro: its login screen (/usr/share/sddm/themes/vetro), read after Omarchy's
@@ -48,7 +43,7 @@ GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1
 CONF
   echo "  /usr/share/sddm/themes/vetro, /etc/sddm.conf.d/99-zz-vetro.conf"
   # The earlier login screen's data is carried over before its files go.
-  if [ -x "$HERE/../../migrate-system.sh" ]; then "$HERE/../../migrate-system.sh"; fi
+  /usr/bin/bash ./migrate-system.sh
 }
 
 remove_theme() {
@@ -57,11 +52,30 @@ remove_theme() {
   echo "  Omarchy's login screen is back (the data in /var/lib/vetro stays)"
 }
 
-case ${1:-} in
-  "") install_theme ;;
-  --remove) remove_theme ;;
-  *)
-    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
-    exit 2
-    ;;
-esac
+# Read the already open archive on stdin. Authenticate the private copy
+# again before extracting anything, even if the original changed during sudo.
+apply_payload() {
+  set -euo pipefail
+  unset TAR_OPTIONS
+  local digest=$1 SYSROOT=$2 owner=$3 action=$4
+  local THEMES=$SYSROOT/usr/share/sddm/themes CONF_DIR=$SYSROOT/etc/sddm.conf.d
+  local SHARED=$SYSROOT/var/lib/vetro
+  export SYSROOT
+  stage=$(mktemp -d /tmp/vetro-login.XXXXXXXX)
+  trap 'rm -rf "$stage"' EXIT
+  cd "$stage"
+  cat >payload.tar
+  echo "$digest  payload.tar" | sha256sum --check --strict --quiet
+  tar -xf payload.tar
+  if [[ $action == --remove ]]; then remove_theme; else install_theme; fi
+}
+
+if [[ -n ${SYSROOT:-} ]]; then
+  (apply_payload "$digest" "$(readlink -f "$SYSROOT")" "$(id -un)" "${1:-}" < "$payload")
+else
+  # No privileged shell reads a script from the user's checkout.
+  program=$(declare -f install_theme remove_theme apply_payload)
+  # shellcheck disable=SC2024 # open the payload as the invoking user
+  sudo /usr/bin/bash -c "$program"$'\napply_payload "$@"' vetro-login \
+    "$digest" "" "$(id -un)" "${1:-}" < "$payload"
+fi

@@ -377,7 +377,7 @@ migrate_theme_names() {
 # The root half of the earlier install is not ours to touch.
 mention_system() {
   if [ -e "${SYSROOT:-}/etc/sddm.conf.d/99-zz-liftoff.conf" ]; then
-    echo "  the login screen still has its old names: run addons/login/install-system.sh as root"
+    echo "  the login screen still has its old names: run addons/login/install-system.sh as your normal user"
   fi
 }
 

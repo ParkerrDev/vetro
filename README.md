@@ -192,7 +192,7 @@ Each addon in `addons/` is found at run time, and `vetro on` and `off` ask each 
 
 - **launch**: two glass cards on the desktop, the next SpaceX launches and the weather, kept fresh by a small Rust daemon that sleeps until a fetch is due. See `addons/launch/README.md`.
 - **theme**: the launch look as an Omarchy theme, `launch`, in the theme menu like any other.
-- **login**: the login screen in the same style. It needs root, so `install.sh` leaves it alone: `addons/login/install-system.sh`.
+- **login**: the login screen in the same style. Run `addons/login/install-system.sh` as your normal user for this optional step. It checks the greeter and migration against a SHA-256 digest embedded in the reviewed launcher before asking for sudo. The privileged installer checks its private copy again before unpacking or running it. Review the launcher before granting access. Use `addons/login/install-system.sh --remove` to restore the default theme.
 
 </details>
 

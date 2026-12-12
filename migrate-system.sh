@@ -1,9 +1,5 @@
 #!/bin/bash
-# The root half of the move from liftoff: its login screen's files and data
-# make way for Vetro's. addons/login/install-system.sh runs it after it has put
-# Vetro's login screen in place; it can be run alone too, and twice. It needs
-# root (sudo). SYSROOT=DIR does it all
-# under DIR instead of / (what the tests do).
+# Run from the verified login payload. SYSROOT is for isolated tests.
 #
 # What goes: the SDDM theme liftoff copied into /usr/share/sddm/themes, the file
 # in /etc/sddm.conf.d that chose it, and /var/lib/liftoff, whose data (the
@@ -12,7 +8,7 @@ set -euo pipefail
 
 SYSROOT=${SYSROOT:-}
 if [ -z "$SYSROOT" ] && [ "$(id -u)" != 0 ]; then
-  echo "migrate-system.sh: this needs root (sudo)" >&2
+  echo "migrate-system.sh: use addons/login/install-system.sh" >&2
   exit 1
 fi
 
