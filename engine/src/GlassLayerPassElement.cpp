@@ -36,7 +36,7 @@ std::optional<CBox> CGlassLayerPassElement::paddedLogicalBox() const {
         return std::nullopt;
 
     const auto monitor = VetroRender::context().m_data.pMonitor.lock();
-    return LayerGeometry::computePaddedLogicalLayerBox(layerSurface, monitor, static_cast<float>(m_data.layerState->paddingPx()));
+    return LayerGeometry::computePaddedLogicalLayerBox(m_data.layerState->pixelBox(monitor), monitor, static_cast<float>(m_data.layerState->paddingPx()));
 }
 
 std::optional<CBox> CGlassLayerPassElement::boundingBox(Render::CRenderContext& ctx) {

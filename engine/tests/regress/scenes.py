@@ -67,6 +67,10 @@ def dimmed(bg, text, dim, card):
 
 
 SCENES = {
+    "popups": {"bg": "bg-busy.png", "text": "#ffffff", "threshold": 0.10, "layers": [
+        {**one(ns, x, 5, 480, 36, 18, [0, 0, 0, 0.2]), "popup": True}
+        for ns, x in [("vetro:bar", 5), ("omarchy-bar", 560), ("lab:bar", 1115)]
+    ]},
     "desk": desk("bg-busy.png", "#ffffff", DARK),
     "desk-light": desk("bg-light.png", "#101216", LIGHT),
     "desk-live": desk("bg-busy.png", "#ffffff", DARK, pan=30),

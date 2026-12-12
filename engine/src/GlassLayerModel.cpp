@@ -25,11 +25,9 @@
 
 namespace {
 
-// The layer's root surface, when its buffer can be sampled as it is: a plain
+// The layer or popup, when its buffer can be sampled as it is: a plain
 // 2D texture, drawn upright and whole.
-SP<CWLSurfaceResource> readableSurface(const PHLLS& layerSurface) {
-    const auto wlSurface = layerSurface ? layerSurface->wlSurface() : nullptr;
-    const auto surface   = wlSurface ? wlSurface->resource() : nullptr;
+SP<CWLSurfaceResource> readableSurface(const SP<CWLSurfaceResource>& surface) {
     if (!surface)
         return nullptr;
 
@@ -104,7 +102,7 @@ bool CGlassLayerSurface::usesModel(PHLMONITOR monitor) const {
     if (!Meniscus::presetUsesModel(ctx))
         return false;
 
-    return readableSurface(layerSurface) != nullptr;
+    return readableSurface(maskSurface()) != nullptr;
 }
 
 void CGlassLayerSurface::resolveMaskLimits(float& threshold, float& feather) const {
@@ -112,12 +110,12 @@ void CGlassLayerSurface::resolveMaskLimits(float& threshold, float& feather) con
     threshold       = cfg.layersMaskThreshold ? static_cast<float>(**cfg.layersMaskThreshold) : 0.001f;
     feather         = cfg.layersMaskFeather ? static_cast<float>(**cfg.layersMaskFeather) : 0.0f;
 
-    if (const auto layerSurface = m_layerSurface.lock()) {
+    if (getLayerSurface()) {
         const auto& thresholds = g_pGlobalState->layerNamespaceMaskThresholds;
-        if (const auto it = thresholds.find(layerSurface->m_namespace); it != thresholds.end())
+        if (const auto it = thresholds.find(m_materialNamespace); it != thresholds.end())
             threshold = it->second;
         const auto& feathers = g_pGlobalState->layerNamespaceMaskFeathers;
-        if (const auto it = feathers.find(layerSurface->m_namespace); it != feathers.end())
+        if (const auto it = feathers.find(m_materialNamespace); it != feathers.end())
             feather = it->second;
     }
 
@@ -164,8 +162,8 @@ bool CGlassLayerSurface::pollModel() {
 
     // One pixel of damage inside the layer brings its element back on the next frame.
     const auto wake = [this] {
-        if (const auto layerSurface = m_layerSurface.lock()) {
-            const auto position = layerSurface->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+        if (getLayerSurface()) {
+            const auto position = globalBox().pos();
             if (std::isfinite(position.x) && std::isfinite(position.y))
                 g_pHyprRenderer->damageBox(CBox{position.x, position.y, 1.0, 1.0});
         }
@@ -195,7 +193,7 @@ std::string CGlassLayerSurface::describeModel() const {
     if (!layerSurface)
         return {};
 
-    std::string out = std::format("  {}: {}\n", layerSurface->m_namespace, m_modelActive && m_model ? "lens model" : "classic shader");
+    std::string out = std::format("  {}{}: {}\n", layerSurface->m_namespace, m_popupBox ? " popup" : "", m_modelActive && m_model ? "lens model" : "classic shader");
     if (!m_modelActive || !m_model)
         return out;
 
@@ -257,7 +255,7 @@ bool CGlassLayerSurface::markBackgroundDirtyWithin(const CBox& damagedGlobalBox)
     if (!monitor)
         return true;
 
-    auto layerBox = LayerGeometry::computeLayerBox(layerSurface, monitor);
+    auto layerBox = pixelBox(monitor);
     if (!layerBox)
         return true;
 
@@ -313,7 +311,7 @@ void CGlassLayerSurface::damagePanes(const std::vector<Meniscus::SPane>& panes) 
     if (!monitor)
         return;
 
-    auto layerBox = LayerGeometry::computeLayerBox(layerSurface, monitor);
+    auto layerBox = pixelBox(monitor);
     if (!layerBox)
         return;
 
@@ -413,11 +411,11 @@ void CGlassLayerSurface::drawModel(PHLMONITOR monitor, float alpha, bool xray, c
     if (!source)
         return;
 
-    const auto layerBox = LayerGeometry::computeLayerBox(layerSurface, monitor);
+    const auto layerBox = pixelBox(monitor);
     if (!layerBox)
         return;
 
-    const auto surface = readableSurface(layerSurface);
+    const auto surface = readableSurface(maskSurface());
     if (!surface)
         return;
 

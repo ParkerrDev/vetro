@@ -148,6 +148,19 @@ ShellRoot {
       // A scrim over the whole surface, fainter than the mask threshold.
       Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, win.modelData.scrim || 0); visible: (win.modelData.scrim || 0) > 0 }
       Repeater { model: win.modelData.shapes; Shape {} }
+      // Like Omarchy's PopupCard, a separate xdg_popup with its own alpha.
+      PopupWindow {
+        anchor.window: win
+        anchor.rect.x: 20
+        anchor.rect.y: win.height + 5
+        anchor.edges: Edges.Bottom | Edges.Right
+        anchor.gravity: Edges.Bottom | Edges.Right
+        visible: !!win.modelData.popup
+        implicitWidth: 320
+        implicitHeight: 160
+        color: "transparent"
+        Rectangle { anchors.fill: parent; radius: 20; color: "#33000000" }
+      }
     }
   }
 }

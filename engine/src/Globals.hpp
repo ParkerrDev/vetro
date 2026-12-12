@@ -61,9 +61,9 @@ struct SGlobalState {
     // below); entries are dropped on monitor removal (see main.cpp).
     std::unordered_map<MONITORID, SP<Render::IFramebuffer>> subsurfaceTempFramebuffers;
 
-    // Layer surface glass state (one per tracked layer, keyed by raw pointer).
+    // Each root and each bar popup has its own committed buffer and lens.
     // shared_ptr so CGlassLayerPassElement can hold a copy that survives map erasure mid-frame.
-    std::unordered_map<Desktop::View::CLayerSurface*, std::shared_ptr<CGlassLayerSurface>> layerSurfaces;
+    std::unordered_map<WP<CWLSurfaceResource>, std::shared_ptr<CGlassLayerSurface>> layerSurfaces;
 
     // Subsurface item glass state, one per glassed wl_subsurface, keyed by a
     // weak ref so a destroyed surface's entry is simply unreachable rather
