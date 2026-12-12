@@ -18,6 +18,8 @@ local function exists(path)
   return false
 end
 
+local stock_shell = exists(home .. "/.config/vetro/stock-shell")
+
 -- `vetro off` leaves this flag, and Omarchy is exactly its own again until
 -- `vetro on`. A fresh install leaves it too, so that nothing changes on screen
 -- before the first `vetro on`.
@@ -160,7 +162,9 @@ local panes = {
   ["hyprland-shell:bar"] = 0.10,
   ["vetro:center"] = 0.10,
   -- Omarchy's cards on a dim
-  ["omarchy-menu"] = 0.155,
+  ["omarchy-menu"] = 0.10,
+  -- The dock's app catalog shares menu colors but has its own layer surface.
+  ["omarchy-dock-apps"] = 0.10,
   ["omarchy-clipboard"] = 0.155,
   ["omarchy-emojis"] = 0.155,
   ["omarchy-reminders"] = 0.155,
@@ -330,6 +334,7 @@ local glass = {
   ["^vetro:bar$"] = 0.3,
 }
 if not liquid then
+  glass["^omarchy-dock-apps$"] = 0.10
   glass["^omarchy-image-selector$"] = 0.3
   glass["^omarchy-(menu|notifications|osd|polkit|clipboard|emojis|keyboard-panel|reminders|network-qr)$"] = 0.3
   glass["^vetro:barglass$"] = 0.41
@@ -438,8 +443,10 @@ end
 -- (2026-10-22: "takes a super long time to open"). The list, and what a
 -- choice from it runs, are still Omarchy's own. With Vetro off this file
 -- stands down, and the key runs Omarchy's command again.
-hl.unbind("SUPER + K")
-hl.bind("SUPER + K", hl.dsp.global("vetro:keybindings"), { description = "Keybindings" })
+if not stock_shell then
+  hl.unbind("SUPER + K")
+  hl.bind("SUPER + K", hl.dsp.global("vetro:keybindings"), { description = "Keybindings" })
+end
 
 -- Squircles over squares: every window corner rounded, on the superellipse
 -- curve (rounding_power 3.5) rather than a plain quarter circle. Omarchy's

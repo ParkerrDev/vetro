@@ -142,11 +142,13 @@ Item {
   // Bound to the central [menu] section in shell.toml via Commons.Color.
   // Each color already includes its alpha companion (composed in the
   // singleton), so consumers can drop them straight into a Rectangle.
-  property color background: Commons.Color.menu.background
+  property color background: Qt.rgba(0, 0, 0, 0.2)
   property color foreground: Commons.Color.menu.text
   property color border: Commons.Color.menu.border
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  property color scrim: Commons.Color.menu.scrim
+  // The separate backdrop dims the screen. Keep the card surface clear
+  // outside its rounded outline, including its glass sample margin.
+  property color scrim: "transparent"
   property color selectedBackground: Commons.Color.menu.selectedBackground
   property color selectedText: Commons.Color.menu.selectedText
   property color selectedBorder: Commons.Color.menu.selectedBorder

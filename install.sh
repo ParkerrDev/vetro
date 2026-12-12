@@ -218,6 +218,7 @@ settle_state() {
 }
 
 install_addons() {
+  [ ! -e "$CONFIG/vetro/stock-shell" ] || return 0
   local script name
   for script in "$ROOT"/addons/*/addon.sh; do
     [ -x "$script" ] || continue
@@ -243,7 +244,7 @@ build_engine() {
 
 say "Linking Vetro into $HOME"
 link_core
-notifyd
+if [ ! -e "$CONFIG/vetro/stock-shell" ]; then notifyd; fi
 know_plugins
 
 say "Earlier projects"

@@ -23,11 +23,13 @@ says "status says the engine is not built" "engine: not built" run vetro status
 
 # --- on: under a theme that is not the launch theme, and no engine yet
 forget_calls
-mkdir -p "$H/.config/kitty" "$H/.config/foot"
+mkdir -p "$H/.config/kitty" "$H/.config/foot" "$H/.config/ghostty"
 printf '# my own kitty settings\nfont_size 12\n' >"$H/.config/kitty/kitty.conf"
 printf '[main]\nfont=monospace:size=11\n' >"$H/.config/foot/foot.ini"
 cp "$H/.config/kitty/kitty.conf" "$WORK/kitty.before"
 cp "$H/.config/foot/foot.ini" "$WORK/foot.before"
+printf 'font-size = 12\nbackground-opacity = 0.85\n' >"$H/.config/ghostty/config"
+cp "$H/.config/ghostty/config" "$WORK/ghostty.before"
 mkdir -p "$H/.config/gtk-3.0"
 echo "my own gtk.css" >"$H/.config/gtk-3.0/gtk.css"
 run vetro on >"$WORK/on.out" 2>&1 || fail "vetro on failed: $(tail -n 3 "$WORK/on.out")"
@@ -39,6 +41,8 @@ has "the block makes the bar see-through" "$H/.config/omarchy/shell.toml" "backg
 lacks "no glass colours without the engine" "$H/.config/omarchy/shell.toml" "# >>> vetro glass"
 has "kitty gets its block" "$H/.config/kitty/kitty.conf" "background_opacity 0.2"
 has "foot gets its block" "$H/.config/foot/foot.ini" "blur=yes"
+has "Ghostty gets its opacity overlay" "$H/.config/ghostty/config" "background-opacity = 0.2"
+has "Ghostty keeps the user's settings" "$H/.config/ghostty/config" "font-size = 12"
 has "kitty keeps the user's lines" "$H/.config/kitty/kitty.conf" "font_size 12"
 is "GTK colours are linked" "$REPO/override/gtk-3.0/vetro.css" "$(readlink "$H/.config/gtk-3.0/vetro.css")"
 is "Qt colours are linked" "$REPO/override/qt6ct/vetro.colors" "$(readlink "$H/.config/qt6ct/colors/vetro.colors")"
@@ -154,6 +158,7 @@ if called "gsettings"; then fail "off touched GTK's settings"; fi
 no "off leaves no block in shell.toml" test -e "$H/.config/omarchy/shell.toml"
 is "off puts kitty.conf back as it was" "$(cat "$WORK/kitty.before")" "$(cat "$H/.config/kitty/kitty.conf")"
 is "off puts foot.ini back as it was" "$(cat "$WORK/foot.before")" "$(cat "$H/.config/foot/foot.ini")"
+is "off restores Ghostty's original opacity and settings" "$(cat "$WORK/ghostty.before")" "$(cat "$H/.config/ghostty/config")"
 no "off unlinks GTK's colours" test -L "$H/.config/gtk-3.0/vetro.css"
 no "off unlinks Qt's colours" test -L "$H/.config/qt6ct/colors/vetro.colors"
 is "off puts the user's own gtk.css back" "my own gtk.css" "$(cat "$H/.config/gtk-3.0/gtk.css")"
