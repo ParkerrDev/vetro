@@ -21,6 +21,12 @@ OMARCHY_PLUGINS=(omarchy.menu omarchy.notifications omarchy.osd omarchy.lock)
 # original's place, with its settings, and `vetro off` gives the place back.
 # Where you took the original off your bar, Vetro's stays off it too.
 BAR_CLONES=(vetro.workspaces:omarchy.workspaces)
+# A thin installation keeps Omarchy's services and widgets. The marker is
+# user-owned, so updates and repeated installs preserve this choice.
+if [ -e "$CONFIG/vetro/stock-shell" ]; then
+  CORE_PLUGINS=(vetro.barglass)
+  BAR_CLONES=()
+fi
 SHELL_JSON=$CONFIG/omarchy/shell.json
 
 # shell_plugins: every plugin folder of Vetro's that install.sh links.
@@ -51,7 +57,7 @@ on_bar() {
 # The files of the user's, and the text of Vetro's that goes into a block in
 # each: the terminals. A terminal that is not installed has no file, and gets
 # no block.
-TERMINALS=("foot/foot.ini:terminal/foot.ini" "kitty/kitty.conf:terminal/kitty.conf")
+TERMINALS=("foot/foot.ini:terminal/foot.ini" "kitty/kitty.conf:terminal/kitty.conf" "ghostty/config:terminal/ghostty.conf")
 
 # ---------------------------------------------------------------- blocks ----
 
@@ -160,7 +166,7 @@ browser_is() {
 # listing names the matching rule's tags, and runs and asks nothing.
 browser_helper_free() {
   command -v sudo >/dev/null 2>&1 || return 1
-  sudo -n -l -l "$BROWSER_HELPER" "$BROWSER_GREY" 2>/dev/null | grep -q '!authenticate'
+  sudo -n -l -l "$BROWSER_HELPER" "$BROWSER_GREY" 2>/dev/null | grep '!authenticate' >/dev/null
 }
 
 # The browsers that are running read their policy again, as Omarchy has them
@@ -228,6 +234,7 @@ lay_plugins() {
   # belongs at the start, and passthru's Windows button, where passthru has put
   # one in, beside it, ahead of the workspaces: put back every time, since off
   # and on enable the menu anew.
+  [ -e "$CONFIG/vetro/stock-shell" ] && return 0
   omarchy bar move vetro.menu --section left --index 0 >/dev/null 2>&1 || true
   if [ -e "$PLUGINS_DIR/passthru.windows" ]; then
     omarchy bar move passthru.windows --after vetro.menu >/dev/null 2>&1 || true

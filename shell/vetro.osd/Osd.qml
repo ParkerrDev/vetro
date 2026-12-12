@@ -64,7 +64,11 @@ Item {
 
   // The default output's volume, as it is now.
   readonly property PwNode sink: Pipewire.defaultAudioSink
+  OpenAirAccessory { id: accessory; sinkName: root.sink?.name ?? "" }
+  readonly property bool productVisible: icon.startsWith("volume_") && accessory.image !== ""
+
   function showVolume() {
+    accessory.refresh();
     const audio = sink?.audio;
     if (!audio)
       return;
@@ -153,9 +157,9 @@ Item {
         id: capsule
 
         anchors.fill: parent
-        implicitWidth: row.implicitWidth + 2 * 16
-        implicitHeight: 44
-        radius: height / 2
+        implicitWidth: Math.max(row.implicitWidth, batteries.implicitWidth) + 2 * 16
+        implicitHeight: root.productVisible ? 82 : 44
+        radius: Math.min(30, height / 2)
         color: Look.film
         border.width: Look.frameWidth
         border.color: Look.frame
@@ -163,10 +167,21 @@ Item {
         RowLayout {
           id: row
 
-          anchors.centerIn: parent
+          anchors.horizontalCenter: parent.horizontalCenter
+          y: root.productVisible ? 8 : 12
           spacing: 12
 
+          Image {
+            visible: root.productVisible
+            source: accessory.image
+            Layout.preferredWidth: 48
+            Layout.preferredHeight: 48
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+          }
+
           Icon {
+            visible: !root.productVisible
             name: root.icon
             size: 20
             filled: true
@@ -208,6 +223,40 @@ Item {
             Layout.maximumWidth: 420
             text: root.message
             font.weight: Font.DemiBold
+          }
+        }
+        RowLayout {
+          id: batteries
+          visible: root.productVisible
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.bottom: parent.bottom
+          anchors.bottomMargin: 8
+          spacing: 16
+          Repeater {
+            model: accessory.cells
+            RowLayout {
+              id: cell
+              required property var modelData
+              spacing: 4
+              Item {
+                visible: accessory.product === "airpods-3" && ["left", "right"].includes(cell.modelData.component)
+                implicitWidth: 14
+                implicitHeight: 24
+                clip: true
+                Image {
+                  source: accessory.image
+                  width: 42
+                  height: 60
+                  x: cell.modelData.component === "left" ? -5 : -22
+                  fillMode: Image.Stretch
+                }
+              }
+              Label {
+                text: (cell.modelData.component === "left" ? "L" : cell.modelData.component === "right" ? "R" : "Case")
+                    + " " + cell.modelData.percent + "%"
+                font.pixelSize: 11
+              }
+            }
           }
         }
       }

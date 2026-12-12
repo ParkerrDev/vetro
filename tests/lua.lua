@@ -300,7 +300,7 @@ check("loaded: and it is the glass a window gets", set.default_preset == "window
 check("loaded: a window's outline is glass", set.windows.border == true)
 check("loaded: lit less on a window without the focus", set.windows.border_dim == 0.4)
 local expected = {
-  "homescreen", "hyprland-shell:bar", "hyprland-shell:notifs", "hyprland-shell:osd", "omarchy-clipboard",
+  "homescreen", "hyprland-shell:bar", "hyprland-shell:notifs", "hyprland-shell:osd", "omarchy-clipboard", "omarchy-dock-apps",
   "omarchy-emojis", "omarchy-image-selector", "omarchy-keyboard-panel", "omarchy-menu", "omarchy-network-qr",
   "omarchy-notifications", "omarchy-osd", "omarchy-polkit", "omarchy-reminders", "vetro:backdrop", "vetro:bar",
   "vetro:barglass", "vetro:center", "vetro:launch", "vetro:weather",

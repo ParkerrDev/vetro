@@ -347,7 +347,7 @@ BarWidget {
 
   // The numbers in trays, one tray for each display that holds any of them,
   // in the order the displays stand, and the numbers no display holds:
-  //   { trays: [{ monitor, kind, ids, shown, here, locked }], free: [ids] }
+  //   { trays: [{ monitor, kind, ids, here, locked }], free: [ids] }
   readonly property var layout: {
     var ids = root.workspaceIds()
     var byMonitor = {}
@@ -378,14 +378,12 @@ BarWidget {
     var trays = []
     for (var j = 0; j < root.monitorOrder.length && j < 16; j++) {
       var monitor = root.monitorOrder[j]
-      var shown = 0
       // A named workspace it shows (the agents' workspace, a desk): a robot
       // in its tray says so.
       var agent = ""
       for (var k = 0; k < all.length && k < 16; k++) {
         var active = all[k].activeWorkspace
         if (String(all[k].name) !== monitor || !active) continue
-        shown = active.id
         if (active.id < 0 && String(active.name).indexOf("special:") !== 0) agent = String(active.name)
       }
       if ((!byMonitor[monitor] || byMonitor[monitor].length === 0) && agent === "") continue
@@ -406,7 +404,7 @@ BarWidget {
       }
       held = held.slice().sort(function(left, right) { return left - right })
       trays.push({ monitor: monitor, kind: root.displayKind(monitor), ids: held, agent: agent,
-                   shown: shown, here: monitor === root.monitorName, locked: locked })
+                   here: monitor === root.monitorName, locked: locked })
     }
     free.sort(function(left, right) { return left - right })
     return { trays: trays, free: free }
@@ -425,7 +423,9 @@ BarWidget {
     root.stableText = text
     root.stable = root.layout
   }
-  onLayoutChanged: root.settle()
+  // Hyprland reports focus and ownership separately. Commit the final tray
+  // membership and its selector together, after the burst of events.
+  onLayoutChanged: refresh.start()
 
   implicitWidth: (root.vertical ? strip.implicitWidth : strip.implicitWidth + trailingGap)
   implicitHeight: strip.implicitHeight
@@ -561,7 +561,7 @@ BarWidget {
   // as one piece.
   property real centre: 0
   property bool placed: false
-  property bool settled: false
+  property real destination: 0
   // The workspace the pane was last put on, and the neighbour that has been
   // told the pane is on it.
   property int cameFrom: 0
@@ -569,9 +569,12 @@ BarWidget {
   // 1 or -1 while the pane slides right or left, easing back to 0 as it lands.
   property real sweep: 0
 
-  Behavior on centre {
-    enabled: root.settled
-    NumberAnimation { duration: V.Look.ms(240); easing.type: Easing.OutCubic }
+  NumberAnimation {
+    id: slide
+    target: root
+    property: "centre"
+    duration: V.Look.ms(240)
+    easing.type: Easing.OutCubic
   }
 
   SequentialAnimation {
@@ -593,44 +596,64 @@ BarWidget {
   // the same workspace in the same place there is nothing to do.
   function follow() {
     var focused = root.current
-    var at = root.spot()
+    var at = root.pointing ? root.spot() : NaN
     root.tell(isNaN(at) ? null : root.stopFor(focused))
-    if (isNaN(at)) return
-    var elsewhere = root.placed && focused.id !== root.cameFrom
-    if (root.placed && !elsewhere && Math.abs(at - root.centre) < 0.5) return
-    root.settled = elsewhere
-    if (elsewhere) {
-      flight.stop()
-      flight.toward = at > root.centre ? 1 : -1
-      flight.start()
+    if (isNaN(at)) {
+      root.clearPane()
+      return
     }
-    root.centre = at
+
+    // Compare with the destination. The animated centre is between buttons
+    // during a slide, even when the layout has not moved at all.
+    var elsewhere = root.placed && focused.id !== root.cameFrom
+    if (root.placed && !elsewhere && Math.abs(at - root.destination) < 0.5) return
+    slide.stop()
+    root.destination = at
+    if (elsewhere && Math.abs(at - root.centre) >= 0.5) {
+      slide.from = root.centre
+      slide.to = at
+      slide.start()
+      flight.stop()
+      flight.toward = at > slide.from ? 1 : -1
+      flight.start()
+    } else {
+      root.centre = at
+    }
     root.cameFrom = focused.id
     root.placed = true
   }
 
-  // Put anew, without a slide: another host measures from another corner,
-  // and a bar of another size has a pane of another size.
-  function anew() {
+  function clearPane() {
+    slide.stop()
+    flight.stop()
+    root.sweep = 0
     root.placed = false
-    Qt.callLater(root.follow)
   }
 
-  onWantedChanged: Qt.callLater(root.follow)
-  // Numbers made anew stand where their row puts them only after it lays
-  // them out, so look again once they have settled.
-  onButtonsVersionChanged: resettle.restart()
-  Timer {
-    id: resettle
-    interval: 80
-    onTriggered: root.follow()
+  function anew() {
+    root.clearPane()
+    refresh.start()
   }
-  onPointingChanged: Qt.callLater(root.follow)
+
+  onCurrentChanged: refresh.start()
+  onWantedChanged: refresh.start()
+  onPointingChanged: refresh.start()
   onHostChanged: root.anew()
-  Component.onCompleted: {
-    root.settle()
-    Qt.callLater(root.follow)
+  Timer {
+    id: refresh
+    interval: 32
+    onTriggered: {
+      root.settle()
+      // Lay out inner grids first so no newly created button is measured
+      // at its default origin, even on a vertical bar.
+      for (var i = 0; i < trays.count; i++) trays.itemAt(i)?.positionButtons()
+      agentRow.forceLayout()
+      freeRow.forceLayout()
+      strip.forceLayout()
+      root.follow()
+    }
   }
+  Component.onCompleted: refresh.start()
   Component.onDestruction: root.tell(null)
 
   // The pane: a tile of clear glass a little wider than it is tall, its light
@@ -639,7 +662,7 @@ BarWidget {
     id: selector
     parent: root.host
     z: -1
-    visible: root.pointing && root.placed
+    visible: root.placed
     readonly property real thickness: Math.min(root.barSize - Style.space(10), Style.space(20))
     readonly property real tile: thickness * 1.2
     readonly property real across: parent ? (root.vertical ? parent.width : parent.height) : 0
@@ -684,7 +707,15 @@ BarWidget {
     readonly property var workspace: root.workspaceById(workspaceId)
     readonly property bool occupied: root.hasWindows(workspace)
     // Its display shows it now.
-    readonly property bool shown: inTray && tray.shown === workspaceId
+    readonly property bool shown: {
+      if (!inTray) return false
+      var monitors = Hyprland.monitors.values
+      for (var i = 0; i < monitors.length && i < 16; i++) {
+        if (monitors[i].name === tray.monitor)
+          return monitors[i].activeWorkspace?.id === workspaceId
+      }
+      return false
+    }
     readonly property bool mouseHere: root.mouseWorkspace !== null && root.mouseWorkspace.id === workspaceId
     readonly property bool blinking: root.blinkId === workspaceId
     // Lit on even steps: full, a little larger and in the attention colour;
@@ -1080,10 +1111,12 @@ BarWidget {
     // (2026-11-27: "an entire overhaul of workspace management and grouping",
     // to make "more clear which workspaces belong to which monitors").
     Repeater {
+      id: trays
       model: root.stable.trays
 
       Item {
         id: trayItem
+        function positionButtons() { trayRow.forceLayout() }
         required property var modelData
         readonly property var tray: modelData
         readonly property real pad: trayItem.tray.locked ? 0 : root.trayPad
@@ -1201,6 +1234,7 @@ BarWidget {
 
     // The numbers no display holds, apart from the trays.
     Grid {
+      id: freeRow
       visible: root.stable.free.length > 0
       flow: root.vertical ? Grid.TopToBottom : Grid.LeftToRight
       columns: root.vertical ? 1 : 0
