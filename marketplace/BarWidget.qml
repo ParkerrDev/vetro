@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -41,11 +42,31 @@ BarWidget {
   Timer { id: refresh; interval: 1500; onTriggered: if (!probe.running) probe.running = true }
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
-  WidgetButton {
+  // The two round strokes of vetro-symbolic.svg, in the bar's own colours.
+  Component {
+    id: mark
+    Shape {
+      width: 16
+      height: 16
+      ShapePath {
+        strokeColor: button.active && button.useActiveColor ? button.activeColor : button.foreground
+        strokeWidth: 4.3
+        capStyle: ShapePath.RoundCap
+        joinStyle: ShapePath.RoundJoin
+        fillColor: "transparent"
+        startX: 3.7
+        startY: 3.9
+        PathLine { x: 8; y: 12.2 }
+        PathLine { x: 12.3; y: 3.9 }
+      }
+    }
+  }
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.mode === "repair" ? "!" : String.fromCodePoint(0xf00b5)
+    text: root.mode === "repair" ? "!" : ""
+    iconComponent: root.mode === "repair" ? null : mark
     active: root.mode === "ready"
     tooltipText: strings.t(root.mode)
     onPressed: function(button) { root.activate(button) }
