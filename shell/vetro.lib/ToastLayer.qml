@@ -32,18 +32,14 @@ Scope {
       // How many of the pointer's visits are on, so the toasts' time is held
       // once for this screen and let go once.
       property int over: 0
-      onOverChanged: {
-        if (over === 1)
-          Notifications.hold();
-        else if (over === 0)
-          Notifications.release();
-      }
+      readonly property bool holding: over > 0
+      onHoldingChanged: holding ? Notifications.hold() : Notifications.release()
       Component.onDestruction: {
         if (over > 0)
           Notifications.release();
       }
 
-      readonly property var shown: Notifications.toasts.slice(0, layer.most)
+      readonly property var shown: Notifications.visibleToasts(modelData.name, layer.most)
 
       function above(note) {
         let total = 0;

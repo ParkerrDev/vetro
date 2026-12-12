@@ -49,7 +49,7 @@ Singleton {
     "restart_alt": "\u{f0709}", "power_settings_new": "\u{f0425}", "logout": "\u{f0343}",
     "music_note": "\u{f075a}", "play_arrow": "\u{f040a}", "pause": "\u{f03e4}",
     "skip_next": "\u{f04ad}", "skip_previous": "\u{f04ae}",
-    "tune": "\u{f062e}", "close": "\u{f0156}", "clear_all": "\u{f039f}"
+    "tune": "\u{f062e}", "close": "\u{f0156}", "delete": "\u{f0a7a}"
   })
   // Those with an outline form, filled and outlined.
   readonly property var pairs: ({
