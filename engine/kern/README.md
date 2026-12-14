@@ -26,7 +26,7 @@ Rust still handles preset resolution and storage, text parsing, metadata and sha
 Run these commands from the repository root on Linux x86-64. The separate compiler is needed only to change or verify the modules.
 
 ```sh
-git clone https://github.com/ParkerrDev/kern.git ../kern-compiler
+git clone https://github.com/ParkerrDev/slop-lang.git ../kern-compiler
 git -C ../kern-compiler checkout --detach 0bc4d7e59fa35cb8b9a76a072b86fafab68cb9bc
 make -C ../kern-compiler kern
 make -C engine kern-verify KERN_ROOT="$PWD/../kern-compiler"

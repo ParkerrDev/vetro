@@ -34,7 +34,7 @@ jobs:
       - name: Get the compiler for reproducibility checks
         uses: actions/checkout@v5
         with:
-          repository: ParkerrDev/kern
+          repository: ParkerrDev/slop-lang
           ref: 0bc4d7e59fa35cb8b9a76a072b86fafab68cb9bc
           path: engine/build/compiler
           persist-credentials: false
