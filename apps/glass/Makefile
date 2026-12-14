@@ -23,8 +23,21 @@ PREFIX    ?= $(HOME)/.local
 
 all: vetro-glass
 
-vetro-glass: $(SOURCES) $(HEADERS) $(GLASS_LIB) $(RESOURCE_OBJECT) Makefile
-	$(CC) $(CFLAGS) $(SOURCES) $(RESOURCE_OBJECT) $(GLASS_LIB) $(LDLIBS) -o $@
+include $(ENGINE)/kern/select.mk
+ifeq ($(MODEL_BACKEND),kern)
+LDLIBS += -lstdc++
+MODEL_OBJS := $(addprefix $(ENGINE)/build/kern/,dispatch.o glass-host.o glass-bridge.o map-host.o map-bridge.o)
+$(MODEL_OBJS) &: $(wildcard $(ENGINE)/kern/* $(ENGINE)/kern/numeric/*) $(HEADERS)
+	$(MAKE) -C $(ENGINE) kern-objects
+endif
+
+.build/backend-$(MODEL_BACKEND):
+	mkdir -p .build
+	rm -f .build/backend-kern .build/backend-rust
+	touch $@
+
+vetro-glass: .build/backend-$(MODEL_BACKEND) $(MODEL_OBJS) $(SOURCES) $(HEADERS) $(GLASS_LIB) $(RESOURCE_OBJECT) Makefile
+	$(CC) $(CFLAGS) $(SOURCES) $(RESOURCE_OBJECT) $(MODEL_FLAGS) $(MODEL_OBJS) $(GLASS_LIB) $(LDLIBS) -o $@
 
 .build/vetro-resources.c: $(RESOURCE_FILES)
 	mkdir -p .build
@@ -44,9 +57,9 @@ install: vetro-glass
 	ln -sfn $(abspath $(BRANDING))/vetro.svg $(PREFIX)/share/icons/hicolor/scalable/apps/dev.vetro.Glass.svg
 	ln -sfn $(abspath $(BRANDING))/vetro-symbolic.svg $(PREFIX)/share/icons/hicolor/symbolic/apps/dev.vetro.Glass-symbolic.svg
 
-test: $(GLASS_LIB)
+test: $(MODEL_OBJS) $(GLASS_LIB)
 	mkdir -p .build
-	$(CC) $(CFLAGS) -Isrc tests/model.c src/model.c $(GLASS_LIB) $(LDLIBS) -o .build/test-model
+	$(CC) $(CFLAGS) -Isrc tests/model.c src/model.c $(MODEL_FLAGS) $(MODEL_OBJS) $(GLASS_LIB) $(LDLIBS) -o .build/test-model
 	.build/test-model
 
 clean:

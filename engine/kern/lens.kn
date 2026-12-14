@@ -1,0 +1,86 @@
+    proc para(n:f64):f64 { return 8.0*big(n-1.0,0.0); }
+    proc lean(t:f64,n:f64,a:f64,scale:f64,thin) {
+        if thin!=0 { return octet(para(n)*(1.0-t)*(1.0-t)/scale); }
+        if t>=1.0 || n<=1.0 { return 0; }
+        if t<=0.0 { return octet(sqrt(n*n-1.0)/scale); }
+        return octet(tan(a-asin(sin(a)/n))/scale);
+    }
+    proc lens() {
+        let n=argd(1); let p=argd(2); let thin=i64(argd(4));
+        let spread=0.5*argd(3)*(n-1.0);
+        let blue=n+spread;
+        let red=big(n-spread,1.0001);
+        var scale=sqrt(blue*blue-1.0);
+        if thin!=0 { scale=big(para(blue),0.000000001); }
+        real(0,scale);
+        send(8);
+        # Stream four blocks per row. Reuse the angle for all three channels.
+        var i=0;
+        while i<2048 {
+            let at=(i%256)*4;
+            if i<1024 {
+                let x=(f64(i)+0.5)/1024.0;
+                result[at]=octet(quantile(1.0-0.5*x*x)/3.0);
+                result[at+1]=0; result[at+2]=0; result[at+3]=255;
+            } else {
+                let t=f64(i-1024)/1023.0;
+                var a=0.0;
+                var height=0;
+                if thin==0 {
+                    let u=1.0-t;
+                    let base=1.0-pow(u,p);
+                    height=octet(pow(big(base,0.0),1.0/p));
+                    if t>0.0 && t<1.0 {
+                        a=atan(pow(u,p-1.0)*pow(big(base,0.000000000001),1.0/p-1.0));
+                    }
+                }
+                result[at]=lean(t,red,a,scale,thin);
+                result[at+1]=lean(t,n,a,scale,thin);
+                result[at+2]=lean(t,blue,a,scale,thin);
+                result[at+3]=height;
+            }
+            if at==1020 { send(1024); }
+            i=i+1;
+        }
+        return 0;
+    }
+    proc coverage(x:f64,sigma:f64):f64 {
+        return (1.0+erf(x/sigma/sqrt(2.0)))*0.5;
+    }
+    proc draw() {
+        let bezel=argd(1); let n=argd(2); let sigma=field(bezel);
+        var reach=sqrt(big(n*n-1.0,0.000000001));
+        if argd(3)!=0.0 { reach=big(para(n),0.000000001); }
+        let rim=argd(5);
+        let angle=argf(7)*f32(3.141592653589793)/f32(180);
+        single(0,f32(2.0*bezel/(argd(4)*reach)));
+        single(4,f32(0.9995));
+        single(8,f32(small(big(0.75,coverage(rim+3.0,sigma)),f64(f32(0.9995)))));
+        single(12,f32(coverage(-1.5,sigma)));
+        single(16,f32(coverage(rim+2.0,sigma)));
+        single(20,f32(argd(8)*argd(4)));
+        if argd(6)>0.0 { integer(24,1); }
+        single(28,sin32(angle)); single(32,-cos32(angle));
+        return send(36);
+    }
+    proc curve(x:f32,dim:f32,boost:f32,light:f32):f32 {
+        let t=f32(unit(f64((x-f32(0.25))/(f32(0.55)-f32(0.25)))));
+        let s=t*t*fma32(f32(2),-t,f32(3));
+        return fma32(boost*f32(0.5),f32(1)-s,x*light*fma32(dim,-s,f32(1)));
+    }
+    proc peak() {
+        let dim=argf(1); let boost=argf(2); let light=argf(3);
+        var before=curve(f32(0),dim,boost,light);
+        var i=1;
+        while i<=2048 {
+            let v=curve(f32(i)/f32(2048),dim,boost,light);
+            if v<before {
+                single(0,f32(i-1)/f32(2048)); single(4,before);
+                return send(8);
+            }
+            before=v;
+            i=i+1;
+        }
+        single(0,f32(1000000)); single(4,before);
+        return send(8);
+    }

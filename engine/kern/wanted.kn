@@ -1,0 +1,84 @@
+    # Five numbers per pane, plus a linked list of original indices so the
+    # host can copy interior rectangles in merge order without a second sort.
+    proc makeBox(i,x:f64,y:f64,w:f64,h:f64,side:f64) {
+        box[5*i]=x; box[5*i+1]=y; box[5*i+2]=w; box[5*i+3]=h; box[5*i+4]=side;
+        first[i]=i; last[i]=i; link[i]=-1;
+        return 0;
+    }
+    proc merge(a,b) {
+        let i=a*5; let j=b*5;
+        let x=small(box[i],box[j]); let y=small(box[i+1],box[j+1]);
+        box[i+2]=big(box[i]+box[i+2],box[j]+box[j+2])-x;
+        box[i+3]=big(box[i+1]+box[i+3],box[j+1]+box[j+3])-y;
+        box[i]=x; box[i+1]=y;
+        box[i+4]=small(box[i+4],box[j+4]);
+        link[last[a]]=first[b];
+        last[a]=last[b];
+        first[b]=-1;
+        return 0;
+    }
+    proc overlap(n) {
+        var a=0;
+        while a<n {
+            var b=a+1;
+            while first[a]>=0 && b<n {
+                let i=a*5; let j=b*5;
+                if first[b]>=0 && box[i]<box[j]+box[j+2] && box[i]+box[i+2]>box[j] &&
+                   box[i+1]<box[j+1]+box[j+3] && box[i+1]+box[i+3]>box[j+1] {
+                    merge(a,b);
+                    return 1;
+                }
+                b=b+1;
+            }
+            a=a+1;
+        }
+        return 0;
+    }
+    proc wanted(size) {
+        let x=argd(4); let y=argd(5); let w=argd(6); let h=argd(7);
+        var n=0;
+        if argd(1)==0.0 {
+            makeBox(0,x,y,w,h,small(w,h)); n=1;
+        } else {
+            while n<size {
+                let k=12+5*n;
+                makeBox(n,argd(k),argd(k+1),argd(k+2),argd(k+3),argd(k+4));
+                n=n+1;
+            }
+            if argd(2)!=0.0 {
+                let a=big(argd(8),x); let b=big(argd(9),y);
+                let u=small(argd(8)+argd(10),x+w)-a;
+                let v=small(argd(9)+argd(11),y+h)-b;
+                if u>0.0 && v>0.0 && (argd(3)!=0.0 || u*v<=0.25*w*h) {
+                    makeBox(n,a,b,u,v,small(u,v)); n=n+1;
+                }
+            }
+        }
+        var remaining=n;
+        while remaining>1 && overlap(n)!=0 { remaining=remaining-1; }
+        if remaining>16 {
+            var b=1;
+            while b<n {
+                if first[b]>=0 { merge(0,b); }
+                b=b+1;
+            }
+            remaining=1;
+        }
+        integer(0,remaining);
+        var i=0; var pos=8; var index=776;
+        while i<n {
+            if first[i]>=0 {
+                let k=5*i;
+                rect(pos,box[k],box[k+1],box[k+2],box[k+3]); real(pos+32,box[k+4]);
+                var item=first[i];
+                while item>=0 {
+                    if item<size { integer(index,item); index=index+4; }
+                    item=link[item];
+                }
+                integer(pos+40,(index-776)/4);
+                pos=pos+48;
+            }
+            i=i+1;
+        }
+        return send(856);
+    }

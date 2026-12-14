@@ -11,7 +11,7 @@ hl.config({
 })
 
 -- @ROT@ is the output's transform: 0 as it comes, 1 and 3 turned on their sides (run.sh rotated)
-hl.monitor({ output = "", mode = "2560x1600@60", position = "0x0", scale = 1.6, transform = @ROT@ })
+hl.monitor({ output = "", mode = "2560x1600@60", position = "0x0", scale = 1.6, transform = tonumber("@ROT@") or 0 })
 
 if hl.plugin.hyprglass then
   local ok, glass = pcall(dofile, W .. "/glass-config.lua")

@@ -1,0 +1,101 @@
+    proc clean(x:f64,lo:f64,hi:f64,other:f64):f64 {
+        if isfinite(x) { return small(hi,big(lo,x)); }
+        return other;
+    }
+    proc duration(v:f64):f64 {
+        if isfinite(v) { return big(v,0.001); }
+        return 0.001;
+    }
+    proc omega(v:f64):f64 { return 6.283185307179586/duration(v); }
+    proc zeta(v:f64):f64 { return 1.0-clean(v,-1.0,1.0,0.0); }
+    proc spring() {
+        let goal=argd(3); let t=argd(6);
+        let x=argd(1)-goal; let v=argd(2);
+        let w=omega(argd(4)); let z=zeta(argd(5));
+        if !isfinite(t) || t<=0.0 {
+            real(0,argd(1)); real(8,v);
+        } else {
+            if mag(z-1.0)<0.000001 {
+                let decay=exp(-w*t);
+                let b=v+w*x;
+                real(0,goal+decay*(x+b*t)); real(8,decay*(v-w*(b*t)));
+            } else {
+                if z<1.0 {
+                    let rate=w*sqrt(1.0-z*z);
+                    let decay=exp(-z*w*t);
+                    let s=sin(rate*t); let c=cos(rate*t);
+                    let b=(v+z*w*x)/rate;
+                    real(0,goal+decay*(x*c+b*s));
+                    real(8,decay*(v*c-(z*w*v+w*w*x)/rate*s));
+                } else {
+                    let root=w*sqrt(z*z-1.0);
+                    let r=-z*w+root; let q=-z*w-root;
+                    let a=(v-q*x)/(r-q); let b=x-a;
+                    let e=exp(r*t); let g=exp(q*t);
+                    real(0,goal+(a*e+b*g)); real(8,a*r*e+b*q*g);
+                }
+            }
+        }
+        return send(16);
+    }
+    proc stretch() {
+        var s=small(mag(argd(1))*0.00035,0.2);
+        if argd(2)==0.0 { s=s*0.6; }
+        real(0,1.0+s); real(8,1.0/sqrt(1.0+s));
+        return send(16);
+    }
+    proc rubber() {
+        let x=argd(1); let limit=argd(2);
+        if isfinite(x) && isfinite(limit) && limit>0.0 {
+            var v=limit*(1.0-1.0/(0.55*mag(x)/limit+1.0));
+            if to_bits(x)>=9223372036854775808u { v=-v; }
+            real(0,v);
+        }
+        return send(8);
+    }
+    proc smooth(x:f64):f64 {
+        let t=unit(x);
+        return t*t*(3.0-2.0*t);
+    }
+    proc mix(a:f64,b:f64,t:f64):f64 { return a+(b-a)*t; }
+    proc outside(x:f64,a:f64,size:f64):f64 { return big(big(a-x,x-(a+size)),0.0); }
+    proc genie() {
+        let x=argd(1); let y=argd(2); let w=argd(3); let h=argd(4);
+        let mx=argd(5); let my=argd(6); let half=big(argd(7),0.0)/2.0;
+        let p=clean(argd(8),0.0,1.0,0.0);
+        let cols=i64(argd(9)); let rows=i64(argd(10));
+        if cols<1 || cols>64 || rows<1 || rows>64 { return 1; }
+        let vertical=outside(my,y,h)>=outside(mx,x,w);
+        var a=y; var length=h; var b=x; var width=w; var m=my; var centre=mx;
+        if !vertical { a=x; length=w; b=y; width=h; m=mx; centre=my; }
+        var sign=1.0;
+        if m<a+length/2.0 { sign=-1.0; }
+        let start=small(sign*a,sign*(a+length));
+        let mouth=big(sign*m,big(sign*a,sign*(a+length)));
+        let left=small(b,b+width); let right=big(b,b+width);
+        let bend=smooth(p/0.5); let slide=smooth((p-0.2)/0.8);
+        var j=0;
+        while j<=rows {
+            let py=y+h*f64(j)/f64(rows);
+            var i=0;
+            while i<=cols {
+                let px=x+w*f64(i)/f64(cols);
+                var along=py; var across=px;
+                if !vertical { along=px; across=py; }
+                let moved=small(sign*along+slide*(mouth-start),mouth);
+                var t=1.0;
+                if mouth-start>0.000001 { t=smooth((moved-start)/(mouth-start)); }
+                let l=mix(left,mix(left,centre-half,t),bend);
+                let r=mix(right,mix(right,centre+half,t),bend);
+                var share=0.5;
+                if right-left>0.000001 { share=(across-left)/(right-left); }
+                let side=f32(mix(l,r,share));
+                if vertical { single(i*8,side); single(i*8+4,f32(sign*moved)); }
+                else { single(i*8,f32(sign*moved)); single(i*8+4,side); }
+                i=i+1;
+            }
+            send((cols+1)*8);
+            j=j+1;
+        }
+        return 0;
+    }

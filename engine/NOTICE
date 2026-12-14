@@ -102,3 +102,15 @@ gpui-glass-demo (https://github.com/luciascarlet/gpui-glass-demo), BSD 3-Clause:
 
 Nothing is taken from kube.io, spoti.pw or ybouane's liquidglass: their
 licences allow ideas only, and ideas are all that was read there.
+
+The Kern light direction polynomials in kern/light.kn use constants and
+evaluation order from rust-lang/libm 0.2.16, k_sinf.rs and k_cosf.rs
+(FreeBSD msun, conversion to float by Ian Lance Taylor, Cygnus Support,
+optimized by Bruce D. Evans).
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
