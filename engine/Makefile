@@ -31,11 +31,9 @@ SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassEl
 OBJ = $(SOURCES:.cpp=.o)
 HEADERS = $(wildcard src/*.hpp) crates/glass-ffi/include/glass_ffi.h
 
-# ── The glass model: Rust, behind a C interface ──────────────────────────────
-# crates/glass-core is the model (pure computation, no unsafe code) and
-# crates/glass-ffi is its C interface, built as a static library and linked into
-# the plugin. Every decision about how the glass looks is made there; the C++
-# keeps Hyprland's side: hooks, pass elements, framebuffers, GL and damage.
+# Kern implements glass calculations on supported targets. The Rust library
+# supplies the fallback, settings, shader sources and the reference C ABI.
+# C++ owns Hyprland hooks, pass elements, framebuffers, GL and damage.
 # Built with the locked dependencies (Cargo.lock) in the release profile, whose
 # panic = "abort" means nothing can unwind into the compositor.
 CARGO ?= cargo
@@ -63,6 +61,8 @@ WAYLAND_SERVER_LIBS   = $(shell pkg-config --libs wayland-server)
 ITEM_HELPER_BLOB_OBJ = src/ItemHelperBlob.o
 
 all: $(TARGET)
+
+include kern/build.mk
 
 %.o : %.cpp $(HEADERS)
 	@echo "[$(CXX)] $<"
@@ -100,9 +100,9 @@ $(GLASS_LIB): $(RUST_SOURCES)
 
 # --exclude-libs keeps the library's symbols out of the plugin's own table: the
 # plugin exports its entry points and nothing the model is made of.
-$(TARGET): $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(GLASS_LIB)
+$(TARGET): $(MODEL_STAMP) $(MODEL_OBJS) $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(GLASS_LIB)
 	@echo "Linking $(TARGET)..."
-	@$(CXX) $(LDFLAGS) $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(GLASS_LIB) -Wl,--exclude-libs,ALL -o $@ $(LIBS)
+	@$(CXX) $(LDFLAGS) $(MODEL_FLAGS) $(MODEL_OBJS) $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(GLASS_LIB) -Wl,--exclude-libs,ALL -o $@ $(LIBS)
 	@echo "Done!"
 
 # Tests that need no display: the model's own (lens, options, panes, schedule,
@@ -128,6 +128,6 @@ check: test
 
 clean:
 	rm -f $(OBJ) $(TARGET) $(ITEM_HELPER_BLOB_OBJ) $(HELPER_OBJ) $(HELPER_SO) $(PROTOCOL_HEADER) $(PROTOCOL_CODE)
-	rm -rf $(TEST_DIR) target
+	rm -rf $(TEST_DIR) $(KERN_DIR) target
 
 .PHONY: all clean test check

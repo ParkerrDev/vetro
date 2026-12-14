@@ -31,3 +31,14 @@ jobs:
         run: su checker -c 'make -C engine check'
       - name: Glass tuner (build and saved looks)
         run: su checker -c 'make -C apps/glass all test'
+      - name: Get the compiler for reproducibility checks
+        uses: actions/checkout@v5
+        with:
+          repository: ParkerrDev/kern
+          ref: 0bc4d7e59fa35cb8b9a76a072b86fafab68cb9bc
+          path: engine/build/compiler
+          persist-credentials: false
+      - name: Reproduce the native modules
+        run: |
+          chown -R checker engine/build/compiler
+          su checker -c 'make -C engine/build/compiler kern && make -C engine kern-verify KERN_ROOT=build/compiler'

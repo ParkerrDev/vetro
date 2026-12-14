@@ -1,0 +1,27 @@
+    # The knob limits the angle to one quadrant on either side of vertical.
+    # Match libm 0.2.16 at the binary32 rounding point. See NOTICE.
+    proc sine(x:f64):f32 {
+        let q=x*x;
+        let r=-0.000198393348360966317347+q*0.0000027183114939898219064;
+        let s=q*x;
+        return f32((x+s*(-0.166666666416265235595+q*0.0083333293858894631756))+s*(q*q)*r);
+    }
+    proc cosine(x:f64):f32 {
+        let q=x*x;
+        let w=q*q;
+        let r=-0.00138867637746099294692+q*0.0000243904487962774090654;
+        return f32(((1.0-q*0.499999997251031003120)+w*0.0416666233237390631894)+(w*q)*r);
+    }
+    proc light(angle:f64) {
+        let a=mag(angle);
+        var x=f32(angle); var y=f32(1);
+        if a>0.7853981633974483 {
+            x=cosine(a-1.5707963267948966);
+            if angle<0.0 { x=-x; }
+            y=sine(1.5707963267948966-a);
+        } else {
+            if a>=0.000244140625 { x=sine(angle); y=cosine(angle); }
+        }
+        single(432,x); single(436,-y); single(440,x); single(444,-y);
+        return 0;
+    }

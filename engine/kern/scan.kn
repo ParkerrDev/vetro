@@ -1,0 +1,126 @@
+    # A queue holds the complete component for its later fit update.
+    proc add(at) {
+        if seen[at]==0 && cells[4*at]>=20 {
+            seen[at]=1;
+            queue[count]=at;
+            count=count+1;
+        }
+        return 0;
+    }
+    proc flood(start) {
+        count=0; peak=0; inside=0;
+        left=width; top=height; right=0; bottom=0;
+        var x0=width; var y0=height; var x1=0; var y1=0;
+        add(start);
+        var i=0;
+        while i<count {
+            let at=queue[i];
+            let x=at%width; let y=at/width;
+            let value=cells[at*4];
+            left=low(left,x); top=low(top,y);
+            right=high(right,x); bottom=high(bottom,y);
+            peak=high(peak,value);
+            if value>=127 {
+                x0=low(x0,x); x1=high(x1,x); y0=low(y0,y); y1=high(y1,y);
+                inside=low(x1-x0,y1-y0)+1;
+            }
+            var row=high(0,y-1);
+            while row<=y+1 && row<height {
+                var col=high(0,x-1);
+                while col<=x+1 && col<width {
+                    add(row*width+col);
+                    col=col+1;
+                }
+                row=row+1;
+            }
+            i=i+1;
+        }
+        return 0;
+    }
+    # Largest full face. Equal-height bars pop in the reference order.
+    proc interior(x:f64,y:f64,w:f64,h:f64) {
+        let columns=right-left+1;
+        var i=0;
+        while i<=columns { heights[i]=0; i=i+1; }
+        var area=0;
+        var fx=0; var fy=0; var fw=0; var fh=0;
+        var row=top;
+        while row<=bottom {
+            var used=0;
+            var col=0;
+            while col<=columns {
+                if col<columns {
+                    let at=row*width+left+col;
+                    if seen[at]==1 && cells[at*4+1]==255 { heights[col]=heights[col]+1; }
+                    else { heights[col]=0; }
+                }
+                while used>0 && heights[bars[used-1]]>=heights[col] {
+                    used=used-1;
+                    let bar=heights[bars[used]];
+                    var first=0;
+                    if used>0 { first=bars[used-1]+1; }
+                    let rectArea=bar*(col-first);
+                    if rectArea>area {
+                        area=rectArea;
+                        fx=left+first; fy=row+1-bar; fw=col-first; fh=bar;
+                    }
+                }
+                bars[used]=col; used=used+1;
+                col=col+1;
+            }
+            row=row+1;
+        }
+        let a=f64(fx*8)-argd(2); let b=f64(fy*8)-argd(2);
+        let cx=big(a,x); let cy=big(b,y);
+        let cw=small(a+f64(fw*8),x+w)-cx;
+        let ch=small(b+f64(fh*8),y+h)-cy;
+        if area>0 && cw>0.0 && ch>0.0 { rect(40,cx,cy,cw,ch); }
+        else { rect(40,0.0,0.0,0.0,0.0); }
+        return 0;
+    }
+    proc patch() {
+        if inside==0 { return 255; }
+        let a=f64(left*8)-argd(2); let b=f64(top*8)-argd(2);
+        let x=big(a,0.0); let y=big(b,0.0);
+        let w=small(a+f64((right-left+1)*8),argd(6))-x;
+        let h=small(b+f64((bottom-top+1)*8),argd(7))-y;
+        if w<=0.0 || h<=0.0 { return 255; }
+        var side=big(1.0,f64(inside*8)-8.0-2.0*argd(3));
+        let coverage=f64(peak)/255.0;
+        if coverage<0.98 {
+            side=big(1.0,small(side,2.0*argd(4)*quantile((1.0+coverage)*0.5)));
+        }
+        if found<128 {
+            rect(0,x,y,w,h); real(32,side);
+            interior(x,y,w,h);
+            send(72);
+        }
+        found=found+1;
+        if argd(5)>0.0 { return octet(side/(4.0*argd(5))); }
+        return 255;
+    }
+    proc main() {
+        if read(0,request,0,64)!=64 { return 1; }
+        width=i64(argd(0)); height=i64(argd(1));
+        if width<1 || height<1 || width*height>4194304 { return 1; }
+        let size=width*height;
+        if read(0,cells,0,size*4)!=size*4 { return 1; }
+        var i=0;
+        while i<size {
+            if seen[i]==0 {
+                if cells[i*4]>=20 {
+                    flood(i);
+                    let v=patch();
+                    var j=0;
+                    while j<count { seen[queue[j]]=2; fit[queue[j]]=v; j=j+1; }
+                } else { fit[i]=255; }
+            }
+            i=i+1;
+        }
+        var padded=found;
+        while padded<128 { send(72); padded=padded+1; }
+        integer(0,found); send(4);
+        write(1,fit,0,size);
+        return 0;
+    }
+}

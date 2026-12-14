@@ -1,0 +1,140 @@
+    # State lives in request slots 1..100, followed by the held node.
+    proc node(i):f64 { return argd(i+1); }
+    proc save(i,x:f64) { store64(request,(i+1)*8,to_bits(x)); return 0; }
+    proc hold() {
+        let u=argd(102); let v=argd(103);
+        var index=-1;
+        if u>=0.0 && u<=1.0 && v>=0.0 && v<=1.0 {
+            index=i64(floor(v*4.0+0.5))*5+i64(floor(u*4.0+0.5));
+        }
+        integer(800,index);
+        return 0;
+    }
+    proc moved(held) {
+        var j=103;
+        while j<=110 {
+            if !isfinite(argd(j)) { return 0; }
+            j=j+1;
+        }
+        let limit=clean(argd(102),0.0,1.0,0.3)*big(0.0,big(argd(109),argd(110)));
+        var i=0;
+        while i<25 {
+            if i!=held {
+                let u=f64(i%5)/4.0; let v=f64(i/5)/4.0;
+                let x=node(2*i)-((argd(107)+argd(109)*u)-(argd(103)+argd(105)*u));
+                let y=node(2*i+1)-((argd(108)+argd(110)*v)-(argd(104)+argd(106)*v));
+                let length=hypot(x,y);
+                var factor=1.0;
+                if length>limit && length>0.0 { factor=limit/length; }
+                save(2*i,x*factor); save(2*i+1,y*factor);
+            }
+            i=i+1;
+        }
+        return 0;
+    }
+    proc bow(t:f64):f64 { return 1.0+0.6*(1.0-4.0*t*t); }
+    proc squeeze() {
+        let amount=clean(argd(104),0.0,1.0,0.0);
+        var i=0;
+        while i<25 {
+            let u=f64(i%5)/4.0-0.5; let v=f64(i/5)/4.0-0.5;
+            save(2*i,-u*argd(102)*amount*bow(v));
+            save(2*i+1,-v*argd(103)*amount*bow(u));
+            save(50+2*i,0.0); save(51+2*i,0.0);
+            i=i+1;
+        }
+        return 0;
+    }
+    proc step(held) {
+        let dt=argd(105);
+        if !isfinite(dt) || dt<=0.0 { return 0; }
+        let w=omega(big(argd(102),0.12));
+        let stiffness=w*w;
+        let damping=2.0*zeta(small(argd(103),0.95))*w;
+        let pull=stiffness*clean(argd(104),0.0,8.0,2.0);
+        let tick=1.0/240.0;
+        var left=small(dt,tick*48.0);
+        var count=0;
+        while left>0.0 && count<48 {
+            let h=small(left,tick);
+            var i=0;
+            while i<50 { old[i]=node(i); i=i+1; }
+            i=0;
+            while i<50 {
+                if i/2==held { save(i,0.0); save(i+50,0.0); }
+                else {
+                    var s=0.0;
+                    let x=old[i];
+                    if i%10>=2 { s=s+old[i-2]-x; }
+                    if i%10<8 { s=s+old[i+2]-x; }
+                    if i>=10 { s=s+old[i-10]-x; }
+                    if i<40 { s=s+old[i+10]-x; }
+                    let v=node(i+50);
+                    let speed=v+(-stiffness*x-damping*v+pull*s)*h;
+                    save(i+50,speed); save(i,x+speed*h);
+                }
+                i=i+1;
+            }
+            left=left-h; count=count+1;
+        }
+        return 0;
+    }
+    proc sheet(op) {
+        var held=i64(argd(101));
+        if held<0 || held>=25 { held=-1; }
+        integer(800,held);
+        if op==14 { hold(); }
+        if op==15 { moved(held); }
+        if op==16 { squeeze(); }
+        if op==17 {
+            step(held);
+            var i=0;
+            while i<50 && mag(node(i))<=0.25 && mag(node(i+50))<=2.5 { i=i+1; }
+            if i==50 { integer(804,1); }
+        }
+        copybytes(result,0,request,8,800);
+        return send(808);
+    }
+    proc weights(at,t:f64) {
+        let q=t*t; let c=q*t;
+        weight[at]=fma(0.5,-c,q)-0.5*t;
+        weight[at+1]=fma(1.5,c,fma(-2.5,q,1.0));
+        weight[at+2]=fma(-1.5,c,fma(2.0,q,0.5*t));
+        weight[at+3]=0.5*c-0.5*q;
+        return 0;
+    }
+    proc mesh() {
+        let cols=i64(argd(106)); let rows=i64(argd(107));
+        if cols<1 || cols>64 || rows<1 || rows>64 { return 1; }
+        var j=0;
+        while j<=rows {
+            let v=f64(j)/f64(rows);
+            let row=low(3,j*4/rows);
+            weights(4,v*4.0-f64(row));
+            var i=0;
+            while i<=cols {
+                let u=f64(i)/f64(cols);
+                let col=low(3,i*4/cols);
+                weights(0,u*4.0-f64(col));
+                var x=0.0; var y=0.0;
+                var b=0;
+                while b<4 {
+                    let iy=bound(row+b-1,0,4);
+                    var a=0;
+                    while a<4 {
+                        let at=2*(5*iy+bound(col+a-1,0,4));
+                        let w=weight[a]*weight[b+4];
+                        x=x+node(at)*w; y=y+node(at+1)*w;
+                        a=a+1;
+                    }
+                    b=b+1;
+                }
+                single(i*8,f32(argd(102)+argd(104)*u+x));
+                single(i*8+4,f32(argd(103)+argd(105)*v+y));
+                i=i+1;
+            }
+            send(8*(cols+1));
+            j=j+1;
+        }
+        return 0;
+    }

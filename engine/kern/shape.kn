@@ -1,0 +1,67 @@
+    proc dimension(x:f64):f64 {
+        if isfinite(x) && x>0.0 { return x; }
+        return 0.0;
+    }
+    proc shape() {
+        let w=0.5*dimension(argd(1)); let h=0.5*dimension(argd(2));
+        let x=argd(7); let y=argd(8);
+        var radius=argd(5);
+        if y<0.0 {
+            if x<0.0 { radius=argd(3); } else { radius=argd(4); }
+        } else {
+            if x<0.0 { radius=argd(6); }
+        }
+        let r=dimension(radius);
+        let zone=small(1.528*r,small(w,h));
+        var p=2.0;
+        if r>0.0 && zone>0.0 {
+            let inside=1.0-0.29289322*r/zone;
+            if inside>0.0 { p=big(-1.0/log2(inside),2.0); }
+        }
+        let qx=mag(x)-w+zone; let qy=mag(y)-h+zone;
+        let a=big(qx,0.0); let b=big(qy,0.0);
+        let m=big(a,b);
+        var corner=0.0;
+        var dx=0.0; var dy=1.0;
+        if m>0.0 {
+            corner=m*pow(pow(a/m,p)+pow(b/m,p),1.0/p);
+            dx=pow(a,p-1.0); dy=pow(b,p-1.0);
+        } else {
+            if qx>qy { dx=1.0; dy=0.0; }
+        }
+        real(0,corner+small(big(qx,qy),0.0)-zone);
+        let length=hypot(dx,dy);
+        if length>0.0 && isfinite(length) {
+            if x<0.0 { dx=-dx; }
+            if y<0.0 { dy=-dy; }
+            real(8,dx/length); real(16,dy/length);
+        } else {
+            real(8,0.0); real(16,1.0);
+        }
+        return send(24);
+    }
+    proc join(n) {
+        var distance=argd(2); var x=argd(3); var y=argd(4);
+        var i=5;
+        while i<n/8 {
+            let d=argd(i); let a=argd(i+1); let b=argd(i+2);
+            let t=acos(small(1.0,big(-1.0,x*a+y*b)))/3.141592653589793;
+            let k=argd(1)*(t*fma(t,-t,t+1.0));
+            var share=0.0;
+            if isfinite(k) && k>0.0 {
+                let h=big(k-mag(distance-d),0.0)/k;
+                share=0.5*h;
+                if distance<d { share=1.0-share; }
+                distance=small(distance,d)-h*h*k/4.0;
+            } else {
+                if distance<=d { share=1.0; }
+                distance=small(distance,d);
+            }
+            let u=share*x+(1.0-share)*a; let v=share*y+(1.0-share)*b;
+            let length=hypot(u,v);
+            if length>0.000000000001 { x=u/length; y=v/length; }
+            i=i+3;
+        }
+        real(0,distance); real(8,x); real(16,y);
+        return send(24);
+    }

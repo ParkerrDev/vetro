@@ -1,0 +1,20 @@
+task {
+    buf request[64];
+    buf result[1024];
+    # Same 2^22 cell limit as the reference. The host backs only touched pages.
+    buf cells[16777216];
+    buf seen[4194304];
+    buf fit[4194304];
+    words queue[4194304];
+    words heights[4194305];
+    words bars[4194305];
+    var width;
+    var height;
+    var count;
+    var left;
+    var right;
+    var top;
+    var bottom;
+    var peak;
+    var inside;
+    var found;

@@ -58,7 +58,7 @@ Your theme, wallpaper and terminal colours stay the theme's. While Vetro is on, 
 
 ### The engine
 
-The glass is drawn by `hyprglass.so`, a Hyprland plugin: a fork of [hyprnux/hyprglass](https://github.com/hyprnux/hyprglass) kept in `engine/`, with its shading, tuning and motion in Rust (`engine/crates`) and its hooks into Hyprland in C++ (`engine/src`). Panes and windows get Apple's own glass shader, tuned as the Author's pick or as you leave it.
+The glass is drawn by `hyprglass.so`, a Hyprland plugin forked from [hyprnux/hyprglass](https://github.com/hyprnux/hyprglass). On Linux x86-64, the current engine and tuner use [Kern](engine/kern/) for glass, lens, pane and motion calculations. The modules ship with the source. Rust supplies settings and the fallback model. C++ handles Hyprland and OpenGL, and the shaders run on the GPU. Older engine pins keep their original implementation. Panes and windows get Apple's own glass shader, tuned as the Author's pick or as you leave it.
 
 A plugin has to match its compositor exactly, so `engine/pins` says which engine commit is built for which Hyprland commit, and a pin is added only once that pair has been built and seen working. `engine/build.sh` reads the installed Hyprland's commit from its headers, builds the pinned engine at a low priority and moves it into `~/.local/lib/vetro`. After every `omarchy update` a hook builds it again if Hyprland changed, and never fails the update.
 

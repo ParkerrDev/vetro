@@ -1,0 +1,100 @@
+    proc tune(op) {
+        var i=0;
+        while i<32 {
+            var x=f32(knobs_initial[i])/f32(1000);
+            if op==22 || op==24 {
+                if isfinite(argd(i+1)) { x=argf(i+1); }
+            }
+            if op==24 && i==i64(argd(33)) && isfinite(argd(34)) { x=argf(34); }
+            let lo=f32(knobs_lower[i])/f32(1000);
+            let hi=f32(knobs_upper[i])/f32(1000);
+            if x<lo { x=lo; }
+            if x>hi { x=hi; }
+            if knobs_toggle[i]==1 { x=f32(round(f64(x))); }
+            knob[i]=x;
+            if op==23 || op==24 { single(4*i,x); }
+            i=i+1;
+        }
+        return 0;
+    }
+    proc uniform(index,x:f64) { return single(index*4,f32(x)); }
+    proc material(kind) {
+        # Shared std140 slots. Reserved and unused slots start at zero.
+        uniform(0,1.0); uniform(3,1.0); uniform(8,-30.0);
+        uniform(32,1.0); uniform(37,1.0); uniform(42,1.0);
+        uniform(44,0.2); uniform(49,0.2); uniform(54,0.2);
+        uniform(58,1.0); uniform(59,0.6); uniform(60,0.3);
+        uniform(63,8.0); uniform(64,20.0); uniform(65,40.0); uniform(67,14.0);
+        uniform(69,1.0); uniform(70,0.92); uniform(72,6.0);
+        uniform(80,9.0); uniform(81,30.0); uniform(83,1.0); uniform(96,1.0);
+        var i=0;
+        while i<12 {
+            var x=f32(face_dark[i])/f32(10000);
+            if kind==1 { x=f32(face_regular[i])/f32(10000); }
+            if kind==2 { x=f32(face_clear[i])/f32(10000); }
+            if kind==6 {
+                var base=f32(0);
+                if i%5==0 { base=f32(1); }
+                x=base+(x-base)*knob[8];
+            }
+            single((20+i)*4,x);
+            i=i+1;
+        }
+        return 0;
+    }
+    proc fixed(kind) {
+        uniform(4,4.0); uniform(5,1.0/18.0); uniform(6,-13.0); uniform(7,0.1);
+        uniform(11,32.0); uniform(12,24.0); uniform(13,1.0/12.0);
+        uniform(14,10.0); uniform(15,0.05); uniform(17,0.004); uniform(19,1.0/26.0);
+        uniform(56,0.5); uniform(68,0.15); uniform(74,0.65);
+        uniform(84,0.35); uniform(85,-0.94); uniform(86,70.0); uniform(87,0.55);
+        uniform(89,4.0); uniform(91,48.0); uniform(95,3.0); uniform(105,1.0);
+        uniform(109,-1.0); uniform(110,-sqrt(0.5)); uniform(111,-sqrt(0.5)); uniform(112,0.5);
+        var blur=45.0;
+        if kind==1 { blur=28.0; }
+        if kind==2 { blur=63.0; }
+        if kind==3 {
+            uniform(84,0.0); uniform(85,-1.0); uniform(86,1.0); uniform(87,-0.5);
+            uniform(89,-1.0); uniform(91,8.0); uniform(93,0.675); uniform(98,1.0);
+        }
+        if kind==5 {
+            blur=7.0;
+            uniform(4,28.0); uniform(5,1.0/28.0); uniform(68,0.0); uniform(74,0.0);
+            uniform(95,4.0); uniform(98,1.0); uniform(99,0.6); uniform(100,0.045);
+            uniform(101,0.05); uniform(102,0.06); uniform(103,0.30); uniform(104,0.5);
+            uniform(105,1.3); uniform(106,0.16); uniform(107,10.0);
+        }
+        uniform(10,blur);
+        return 0;
+    }
+    proc tuned() {
+        let depth=knob[9];
+        if depth>=f32(0.5) {
+            single(16,depth*knob[10]); single(20,f32(1)/depth);
+            single(380,knob[12]);
+        }
+        single(40,knob[1]); uniform(84,1.0); uniform(86,1.0);
+        uniform(87,-0.5); uniform(89,-1.0); single(360,f32(-0.375)*knob[13]);
+        single(392,knob[15]); single(396,knob[17]);
+        single(400,knob[5]); single(404,knob[6]); single(408,knob[7]);
+        single(412,knob[0]); single(416,knob[4]); single(420,knob[2]);
+        single(424,knob[18]); single(428,knob[19]);
+        let angle=knob[14]*f32(0.017453292519943295);
+        light(f64(angle));
+        single(448,knob[16]); single(452,knob[3]); single(456,knob[11]);
+        return 0;
+    }
+    proc slot(i):f64 { return f64(from_bits32(u64(load32(result,i*4)))); }
+    proc quartz(op) {
+        tune(op);
+        if op==23 || op==24 { return send(128); }
+        var kind=6;
+        if op==21 { kind=i64(argd(1)); }
+        if kind<1 || kind>6 { return 1; }
+        material(kind);
+        if kind==6 { tuned(); } else { fixed(kind); }
+        let shift=big(big(mag(slot(4)),mag(slot(6))),big(big(mag(slot(12)),mag(slot(14))),mag(slot(95))));
+        let blur=big(slot(10),big(slot(11),slot(91)));
+        uniform(116,75.0); uniform(117,shift+blur); uniform(118,slot(10));
+        return send(476);
+    }

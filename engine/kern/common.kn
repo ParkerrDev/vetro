@@ -1,0 +1,10 @@
+task {
+    buf request[960];
+    buf result[1024];
+    words old:f64[50];
+    words weight:f64[8];
+    words knob:f32[32];
+    words box:f64[110];
+    words first[22];
+    words last[22];
+    words link[22];

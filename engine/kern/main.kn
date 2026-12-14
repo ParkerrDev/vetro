@@ -1,0 +1,40 @@
+    proc main() {
+        let n=read(0,request,0,len(request));
+        if n<8 { return 1; }
+        let op=i64(argd(0));
+        if op==1 && n==16 { return frost(); }
+        if op==2 && n==56 { return layout(); }
+        if op==3 && n==88 { return sample(); }
+        if op==4 && n==56 { return strips(); }
+        if op==5 && n==40 { return reaches(); }
+        if op==6 && n==32 { return opacity(); }
+        if op==7 && n==40 { return lens(); }
+        if op==8 && n==72 { return draw(); }
+        if op==9 && n==32 { return peak(); }
+        if op==10 && n==56 { return spring(); }
+        if op==11 && n==24 { return stretch(); }
+        if op==12 && n==24 { return rubber(); }
+        if op==13 && n==88 { return genie(); }
+        if op==14 && n==832 { return sheet(op); }
+        if op==15 && n==888 { return sheet(op); }
+        if op==16 && n==840 { return sheet(op); }
+        if op==17 && n==848 { return sheet(op); }
+        if op==18 && n==864 { return mesh(); }
+        if op==19 && n==72 { return shape(); }
+        if op==20 && n>=40 && n<=112 && (n-16)%24==0 { return join(n); }
+        if op==21 && n==16 { return quartz(op); }
+        if op==22 && n==264 { return quartz(op); }
+        if op==23 && n==8 { return quartz(op); }
+        if op==24 && n==280 { return quartz(op); }
+        if op==25 && n>=96 && n<=896 && (n-96)%40==0 { return wanted((n-96)/40); }
+        if op==26 && n==424 { return model(); }
+        if op==27 && n==488 { return changed(); }
+        if op==28 && n==16 { return theme(); }
+        if op==29 && n==8 { return rim(); }
+        if op==30 && n==16 {
+            if argd(1)>0.0 { integer(0,1); }
+            return send(4);
+        }
+        return 1;
+    }
+}

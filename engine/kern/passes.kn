@@ -1,0 +1,115 @@
+    proc argf(i):f32 { return f32(argd(i)); }
+    proc single(pos,x:f32) { store32(result,pos,i64(to_bits(x))); return 0; }
+    proc bound(x,a,b) { return low(b,high(a,x)); }
+    proc sat(x) { return bound(x,-2147483648,2147483647); }
+    proc mag(x:f64):f64 { if x<0.0 { return -x; } return x; }
+    proc reduction(f:f32) {
+        if f>=f32(14) { return 8; }
+        if f>=f32(7) { return 4; }
+        if f>=f32(3) { return 2; }
+        return 1;
+    }
+    proc field(bezel:f64):f64 { return big(1.0,bezel/3.0); }
+    proc fieldScale(s:f64) {
+        if s>=8.0 { return 4; }
+        if s>=4.0 { return 2; }
+        return 1;
+    }
+    proc frost() {
+        let scale=reduction(argf(1));
+        let wanted=argf(1)/f32(scale);
+        var variance=wanted*wanted;
+        if scale>1 { variance=variance-f32(0.25); }
+        let sigma=sqrt(f32(big(f64(variance),0.0)));
+        let count=f32(3)*sigma/f32(2)/f32(8);
+        let passes=bound(signed(ceil(f64(count*count))),1,4);
+        let width=sigma/sqrt(f32(passes));
+        integer(0,scale);
+        single(4,sigma);
+        if sigma>f32(0.3) { integer(8,1); }
+        integer(12,passes);
+        single(16,width);
+        integer(20,bound(signed(ceil(f64(f32(3)*width/f32(2)))),1,8));
+        return send(24);
+    }
+    proc layout() {
+        let bezel=argd(1);
+        let sigma=field(bezel);
+        let scale=fieldScale(sigma);
+        let radius=argf(2);
+        var reach=0;
+        if argd(3)>0.0 && radius>f32(0) {
+            reach=signed(ceil(f64(radius+f32(mag(argd(4))))));
+            integer(56,1);
+        }
+        let limit=high(reach,sat(signed(ceil(4.5*sigma))+scale));
+        let margin=low(128,((sat(limit+32)-1)/32)*32);
+        let w=sat(signed(ceil(argd(5)))+margin*2);
+        let h=sat(signed(ceil(argd(6)))+margin*2);
+        let nx=signed(ceil(f64(w)/f64(scale)));
+        let ny=signed(ceil(f64(h)/f64(scale)));
+        let sx=signed(ceil(f64(w)/8.0));
+        let sy=signed(ceil(f64(h)/8.0));
+        let blur=f32(sigma/f64(scale));
+        let shadow=f32(big(0.5,f64(f32(0.5)*radius/f32(scale))));
+        real(0,sigma); integer(8,scale); integer(12,margin); integer(16,low(reach,margin));
+        integer(20,nx); integer(24,ny); integer(28,sx); integer(32,sy);
+        integer(36,sx); integer(40,sy);
+        var fit=1.0;
+        if bezel>0.0 { fit=small(argd(5),argd(6))/(4.0*bezel); }
+        integer(44,octet(fit)); single(48,blur);
+        integer(52,bound(signed(ceil(f64(f32(4)*blur))),1,32));
+        single(60,shadow);
+        integer(64,taps(signed(ceil(f64(f32(3)*shadow)))));
+        if f64(nx)*f64(ny)<=120000.0 { integer(68,1); }
+        return send(72);
+    }
+    proc snapStart(x:f64,r:f64,s) {
+        return high(0,sat(signed(floor((x-r)/f64(s)))*s));
+    }
+    proc snapEnd(x:f64,r:f64,s,m:f64) {
+        return low(sat(signed(ceil((x+r)/f64(s)))*s),signed(trunc(m))/s*s);
+    }
+    proc sample() {
+        let s=reduction(argf(9));
+        let r=f64(sat(i64(argd(10))+s));
+        let x=argd(5)+argd(1);
+        let y=argd(6)+argd(2);
+        let a=snapStart(x,r,s);
+        let b=snapStart(y,r,s);
+        let c=snapEnd(x+argd(3),r,s,argd(7));
+        let e=snapEnd(y+argd(4),r,s,argd(8));
+        if c>a && e>b { rect(0,f64(a),f64(b),f64(c-a),f64(e-b)); }
+        return send(32);
+    }
+    proc strips() {
+        let x=argd(1); let y=argd(2); let w=argd(3); let h=argd(4);
+        let band=argd(5);
+        if band>0.0 && w>0.0 && h>0.0 {
+            let depth=small(big(band,argd(6)),h/2.0);
+            let side=small(band,w/2.0);
+            let gap=big(h-2.0*depth,0.0);
+            rect(0,x,y,w,depth); rect(32,x,y+h-depth,w,depth);
+            rect(64,x,y+depth,side,gap); rect(96,x+w-side,y+depth,side,gap);
+        } else {
+            var i=0;
+            while i<128 { rect(i,x,y,0.0,0.0); i=i+32; }
+        }
+        return send(128);
+    }
+    proc reaches() {
+        let f=f32(big(argd(1),argd(2)));
+        let shadow=i64(argd(3));
+        var r=0;
+        if f>f32(0.25) { r=signed(ceil(f64(f32(2.5)*f))); }
+        integer(0,r); integer(4,shadow);
+        integer(8,high(shadow,sat(r+16)));
+        integer(12,high(1,high(shadow,sat(r+8))));
+        real(16,f64(shadow)+3.0*field(argd(4))+2.0);
+        return send(24);
+    }
+    proc opacity() {
+        let glass=f32(unit(f64(argf(1)*argf(3))));
+        single(0,glass); single(4,argf(2)*glass);
+        return send(8);
+    }

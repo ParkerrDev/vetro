@@ -55,7 +55,7 @@ hyprctl plugin load $(pwd)/hyprglass.so
 ```
 
 What the build needs, beyond Hyprland's own headers (the `hyprland` package), `pixman`, `libdrm`, `pkgconf` and a C++23 compiler (`base-devel`):
-**Rust**, which is the `rust` package on Arch and Omarchy (cargo and rustc 1.85 or newer, with nothing else installed). The glass model is a Rust crate that `make` builds with `cargo build --release --locked` and links into the plugin as a static library; `panic = "abort"` is set in the release profile, so nothing can unwind into the compositor. The first build fetches the model's two small dependencies, pinned by `Cargo.lock`, from crates.io; fetch them beforehand with `cargo fetch --locked` to build offline. `hyprpm` runs the same `make`, so it needs `rust` too.
+**Rust**, which is the `rust` package on Arch and Omarchy (cargo and rustc 1.85 or newer, with nothing else installed). The reference model is a Rust crate that `make` builds with `cargo build --release --locked` and links into the plugin as a static library; `panic = "abort"` is set in the release profile, so nothing can unwind into the compositor. The first build fetches the model's two small dependencies, pinned by `Cargo.lock`, from crates.io; fetch them beforehand with `cargo fetch --locked` to build offline. `hyprpm` runs the same `make`, so it needs `rust` too.
 
 `make test` runs the model's tests, checks the committed C header against the Rust source and the C and C++ compilers, and compiles every shader. `make check` adds formatting, clippy with every warning an error, the documentation build and `cargo deny`.
 
@@ -665,7 +665,7 @@ scene to compare GPU time per frame (`cost`). See the header of the script.
 
 ### How the model is built
 
-The logic of the glass is Rust, in two crates under `crates/`:
+On Linux x86-64 the plugin and tuner automatically use the [Kern implementation](kern/) for 31 glass operations. Set `VETRO_GLASS_BACKEND=rust` before startup to select the reference implementation. The Rust crates under `crates/` supply that implementation and the shared C interface.
 
 - `glass-core` is pure computation, with `#![forbid(unsafe_code)]`, no I/O and
   no printing: the lens and its table, the options, the presets and the chain

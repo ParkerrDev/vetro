@@ -1,0 +1,25 @@
+    proc argd(i):f64 { return from_bits64(load64(request,i*8)); }
+    proc real(pos,x:f64) { store64(result,pos,to_bits(x)); return 0; }
+    proc integer(pos,x) {
+        if x<0 { store32(result,pos,4294967296+x); }
+        else { store32(result,pos,x); }
+        return 0;
+    }
+    proc send(n) { write(1,result,0,n); return 0; }
+    proc low(x,y) { if x<y { return x; } return y; }
+    proc high(x,y) { if x>y { return x; } return y; }
+    proc signed(x:f64) {
+        if isnan(x) { return 0; }
+        if x>=2147483647.0 { return 2147483647; }
+        if x<=-2147483648.0 { return -2147483648; }
+        return i64(x);
+    }
+    proc upper(x:f64):f64 { if x>1.0 { return 1.0; } return x; }
+    proc unit(x:f64):f64 { if x<0.0 { return 0.0; } return upper(x); }
+    proc small(x:f64,y:f64):f64 { if x<=y || isnan(y) { return x; } return y; }
+    proc big(x:f64,y:f64):f64 { if x>=y || isnan(y) { return x; } return y; }
+    proc octet(x:f64) { return signed(round(unit(x)*255.0)); }
+    proc rect(at,x:f64,y:f64,w:f64,h:f64) {
+        real(at,x); real(at+8,y); real(at+16,w); real(at+24,h);
+        return 0;
+    }
