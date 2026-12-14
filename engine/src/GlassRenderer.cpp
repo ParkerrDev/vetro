@@ -87,7 +87,7 @@ bool sampleRegionCovered(const CBox& box, const SP<Render::IFramebuffer>& source
     // framebuffer pixels: transform it like Hyprland does for the output damage.
     CRegion framebufferDamage = damage.copy();
     if (monitor)
-        framebufferDamage.transform(Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform)),
+        framebufferDamage.transform(Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor))),
                                     monitor->m_transformedSize.x, monitor->m_transformedSize.y);
 
     return CRegion(CBox{x1, y1, x2 - x1, y2 - y1}).subtract(framebufferDamage).empty();
@@ -456,7 +456,7 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
     const auto& uniforms = shaderManager.glassUniforms;
 
     const auto transform = Math::wlTransformToHyprutils(
-        Math::invertTransform(VetroRender::context().m_data.pMonitor->m_transform));
+        Math::invertTransform(VetroRender::framebufferTransform(VetroRender::context().m_data.pMonitor.lock())));
 
     Mat3x3 glMatrix = g_pHyprRenderer->projectBoxToTarget(VetroRender::context(), rawBox, transform);
     auto texture    = sampleFramebuffer->getTexture();
@@ -637,10 +637,13 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
     // Only finalDamage is copied to the screen, and elementDamage (which finalDamage is a
     // subset of) already covers every pixel we're visible at, so scissoring to the damage
     // clips no pixel that would otherwise reach the screen.
+    // The scissor turns its box into the framebuffer's orientation unless told not to: only a
+    // framebuffer drawn in the panel's native orientation wants that (see framebufferTransform()).
+    const bool turnScissor = VetroRender::framebufferTransform(VetroRender::context().m_data.pMonitor.lock()) != WL_OUTPUT_TRANSFORM_NORMAL;
     CBox damageExtents = VetroRender::context().m_data.damage.copy().intersect(rawBox).getExtents();
     const CBox drawn = damageExtents.w > 0 && damageExtents.h > 0 ? damageExtents : rawBox;
     if (!frame) {
-        g_pHyprOpenGL->scissor(VetroRender::context(), drawn);
+        g_pHyprOpenGL->scissor(VetroRender::context(), drawn, turnScissor);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     } else {
         // A frame: the same quad, clipped to each strip in turn. The strips do
@@ -650,7 +653,7 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
             const CBox part = Glass::toBox(strip).intersection(drawn);
             if (part.w <= 0 || part.h <= 0)
                 continue;
-            g_pHyprOpenGL->scissor(VetroRender::context(), part);
+            g_pHyprOpenGL->scissor(VetroRender::context(), part, turnScissor);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         }
     }

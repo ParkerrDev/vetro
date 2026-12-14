@@ -1480,7 +1480,7 @@ void CLayer::drawShadows(const SP<Render::IFramebuffer>& target, const CBox& lay
         return;
 
     auto&      program   = g_pGlobalState->meniscusPrograms.shadow;
-    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
     auto       shader    = g_pHyprOpenGL->useShader(program.shader);
     shader->setUniformInt(SHADER_TEX, 0);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
@@ -1513,7 +1513,7 @@ void CLayer::draw(const SP<Render::IFramebuffer>& target, const CBox& layerBox, 
 
     auto&       programs  = g_pGlobalState->meniscusPrograms;
     const bool  shadowOn  = m_params.shadow_opacity > 0.0f && m_params.shadow_radius > 0.0f && m_shadow;
-    const auto  transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto  transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
     const CBox  bounds    = CBox{layerBox.x, layerBox.y, layerBox.w, layerBox.h}.intersection(CBox{{}, target->m_size});
     GlassOpacities opacities{};
     (void)glass_opacities(&m_params, alpha, &opacities);
@@ -1887,7 +1887,7 @@ void drawQuartzWindow(const SP<Render::IFramebuffer>& target, const SQuartzWindo
     const double rim       = std::ceil(2.0 * monitor->m_scale) + 1.0;
     const CBox   rawQuad   = pane.rawBox.copy().expand(rim);
     const CBox   quadBox   = pane.transformBox.copy().expand(rim);
-    const auto   transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto   transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
 
     CRegion region{rawQuad};
     if (pane.band >= 0.0) {
@@ -1937,8 +1937,10 @@ void drawQuartzWindow(const SP<Render::IFramebuffer>& target, const SQuartzWindo
     glUniform1f(program.uniform("lightGain"), pane.lightGain);
 
     Diagnostics::recordGlassPixels(monitor->m_id, rawQuad.w * rawQuad.h);
+    // the scissor turns its box to a native-orientation framebuffer unless told not to
+    const bool turnScissor = VetroRender::framebufferTransform(monitor) != WL_OUTPUT_TRANSFORM_NORMAL;
     for (const auto& part : quadsOf(region)) {
-        g_pHyprOpenGL->scissor(VetroRender::context(), part);
+        g_pHyprOpenGL->scissor(VetroRender::context(), part, turnScissor);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
     g_pHyprOpenGL->scissor(VetroRender::context(), nullptr);
@@ -2034,7 +2036,7 @@ void CLayer::drawQuartz(const SP<Render::IFramebuffer>& target, const CBox& laye
     if (!monitor || !programs.quartzBlock)
         return;
 
-    const auto  transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto  transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
     const CBox  bounds    = CBox{layerBox.x, layerBox.y, layerBox.w, layerBox.h}.intersection(CBox{{}, target->m_size});
     const auto& damage    = VetroRender::context().m_data.damage;
 
