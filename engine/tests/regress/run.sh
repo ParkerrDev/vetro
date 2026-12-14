@@ -5,6 +5,7 @@
 #   run.sh cost OLD.so NEW.so [ROUNDS [SECONDS]]  the benchmark scene's GPU time per frame, alternating
 #   run.sh inspect OLD NEW [SCENE]               what each build decided for a scene (hyprctl hyprglass model and panes)
 #   run.sh popups NEW.so                        independent glass for bar cards only
+#   run.sh rotated NEW.so [TRANSFORM ...]       every pane of a build on outputs turned on their sides (default 1 3 5 7)
 #   run.sh start | stop                          the hidden nested compositor by hand
 #
 # Each build is loaded into a nested compositor of its own on a hidden workspace,
@@ -158,6 +159,36 @@ popups() {
     ! grep -qF 'lab:bar popup:' "$report"
 }
 
+# An output turned a quarter (transform 1, 3, 5 or 7) is drawn into a framebuffer of the turned size.
+# The build must still find every pane there and give it the lens model, not the classic shader.
+rotated() {
+  local so="$1"; shift
+  local transforms=("$@"); [ ${#transforms[@]} -gt 0 ] || transforms=(1 3 5 7)
+  local t status=0 report
+  mkdir -p "$W/out"
+  for t in "${transforms[@]}"; do
+    ROT="$t" nest_prepare
+    ROT="$t" nest_start || return 1
+    nest_glass dark "${REGRESS_PRESET:-regular}" "lab:bar lab:launch lab:weather lab:menu" 0.04 || { nest_stop; return 1; }
+    nest_load "$so" || { nest_stop; return 1; }
+    nest_scene rot || { nest_stop; return 1; }
+    sleep 2.5
+    report="$W/out/rotated-$t.txt"
+    nctl hyprglass panes > "$report" 2>&1
+    nest_shot "$W/out/rotated-$t.png" || true
+    nest_unload "$so"
+    nest_stop
+    if grep -qF 'lab:bar: lens model' "$report" && grep -qF 'lab:launch: lens model' "$report" &&
+       grep -qF 'lab:weather: lens model' "$report" && grep -qF 'lab:menu: lens model' "$report" && ! grep -qF 'classic' "$report"; then
+      echo "transform $t: every pane uses the lens model"
+    else
+      echo "transform $t: FAILED"; grep -E 'lab:|classic' "$report"; status=1
+    fi
+  done
+  [ $status = 0 ] && echo "PASS: rotated outputs keep their glass" || echo "FAIL: see above"
+  return $status
+}
+
 inspect() {
   local old="$1" new="$2" scene="${3:-desk}"
   nest_prepare
@@ -168,6 +199,7 @@ inspect() {
 
 case "${1:-}" in
   popups) shift; popups "$@" ;;
+  rotated) shift; rotated "$@" ;;
   inspect) shift; inspect "$@" ;;
   pictures) shift; pictures "$@" ;;
   cost) shift; cost "$@" ;;
