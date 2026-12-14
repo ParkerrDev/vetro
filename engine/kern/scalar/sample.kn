@@ -1,0 +1,29 @@
+proc sample(x:f64,y:f64,w:f64,h:f64,bx:f64,by:f64,sw:f64,sh:f64,f:f32,reach:f64) {
+    var scale=1.0;
+    var reciprocal=1.0;
+    if f>=f32(3.0) { scale=2.0; reciprocal=0.5; }
+    if f>=f32(7.0) { scale=4.0; reciprocal=0.25; }
+    if f>=f32(14.0) { scale=8.0; reciprocal=0.125; }
+    if !(sw>=0.0 && sh>=0.0 && sw<=2147483647.0 && sh<=2147483647.0) { return 1; }
+    var pad=reach+scale;
+    if pad>2147483647.0 { pad=2147483647.0; }
+    let left=bx+x;
+    let top=by+y;
+    var a=floor((left-pad)*reciprocal);
+    var b=floor((top-pad)*reciprocal);
+    var c=ceil((left+w+pad)*reciprocal);
+    var e=ceil((top+h+pad)*reciprocal);
+    let mx=floor(sw*reciprocal);
+    let my=floor(sh*reciprocal);
+    if !(a>0.0) { a=0.0; }
+    if !(b>0.0) { b=0.0; }
+    if c>mx { c=mx; }
+    if e>my { e=my; }
+    if c>a && e>b {
+        emitValue(0,a*scale);
+        emitValue(1,b*scale);
+        emitValue(2,(c-a)*scale);
+        emitValue(3,(e-b)*scale);
+    }
+    return 0;
+}

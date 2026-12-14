@@ -1,0 +1,35 @@
+proc spring(position:f64,v:f64,goal:f64,duration:f64,bounce:f64,t:f64) {
+    if !(t>0.0 && t<=1.0e100 && duration>=0.001 && duration<=1.0e100 && bounce>=-1.0 && bounce<=1.0) { return 1; }
+    let x=position-goal;
+    let w=6.283185307179586/duration;
+    let z=1.0-bounce;
+    var diff=z-1.0;
+    if diff<0.0 { diff=-diff; }
+    if diff<0.000001 {
+        let decay=exp(-w*t);
+        let b=v+w*x;
+        emitValue(0,goal+decay*(x+b*t));
+        emitValue(1,decay*(v-w*(b*t)));
+    } else {
+        if z<1.0 {
+            let rate=w*sqrt(1.0-z*z);
+            let decay=exp(-z*w*t);
+            let s=sin(rate*t);
+            let c=cos(rate*t);
+            let b=(v+z*w*x)/rate;
+            emitValue(0,goal+decay*(x*c+b*s));
+            emitValue(1,decay*(v*c-(z*w*v+w*w*x)/rate*s));
+        } else {
+            let root=w*sqrt(z*z-1.0);
+            let r=-z*w+root;
+            let q=-z*w-root;
+            let a=(v-q*x)/(r-q);
+            let b=x-a;
+            let e=exp(r*t);
+            let g=exp(q*t);
+            emitValue(0,goal+(a*e+b*g));
+            emitValue(1,a*r*e+b*q*g);
+        }
+    }
+    return 0;
+}

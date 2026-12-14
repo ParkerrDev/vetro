@@ -4,6 +4,7 @@ import subprocess
 import sys
 
 from numeric.build import build
+from numeric.scalar import compile_header
 
 compiler = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2]).resolve()
@@ -20,3 +21,8 @@ helper = join("taps").replace("fn main(", "fn taps(")
 model = join("materials common wire passes quantile lens motion wobble shape light quartz model wanted main")
 build(compiler, helper+model, out/"glass.ksm")
 build(compiler, join("map wire quantile scan"), out/"map.ksm")
+
+# Direct calls and their independently checked stream envelopes share the
+# same .kn procedures. Radius 96 covers |x| <= 0.5 with a 3088 byte table.
+
+compile_header(compiler, sorted((root/"scalar").glob("*.kn")), out/"scalar.hpp", 96)

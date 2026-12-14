@@ -31,7 +31,7 @@ struct Result {
     GlassRect region;
 };
 
-int main() {
+int main(int argc, char** argv) {
     const char* backend = std::getenv("VETRO_GLASS_BACKEND");
     if (!backend || std::strcmp(backend, "kern"))
         return 2;
@@ -41,7 +41,7 @@ int main() {
          {"C++", cpp_spring, cpp_frost, cpp_sample},
          {"C", c_spring, c_frost, c_sample},
          {"Rust", __real_glass_spring_step, __real_glass_frost_plan, __real_glass_sample_rect}}};
-    std::mt19937 rng(1701);
+    std::mt19937 rng(argc == 2 ? std::strtoul(argv[1], nullptr, 10) : 1701);
     std::array<GlassSampleQuery, 2048> input;
     auto draw = [&](double n) { return n * std::generate_canonical<double, 32>(rng); };
     for (auto& q : input) {
