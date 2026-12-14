@@ -95,7 +95,7 @@ bool CGlassLayerSurface::usesModel(PHLMONITOR monitor) const {
         return false;
 
     // The model works in framebuffer pixels and takes its mask from the layer's alpha.
-    if (monitor->m_transform != WL_OUTPUT_TRANSFORM_NORMAL || resolveMaskSource() != EMaskSource::ALPHA_THRESHOLD)
+    if (VetroRender::framebufferTransform(monitor) != WL_OUTPUT_TRANSFORM_NORMAL || resolveMaskSource() != EMaskSource::ALPHA_THRESHOLD)
         return false;
 
     const bool            isDark = resolveThemeIsDark();
@@ -272,7 +272,7 @@ bool CGlassLayerSurface::markBackgroundDirtyWithin(const CBox& damagedGlobalBox)
         if (pane.dirty)
             continue;
 
-        const CBox rect = m_model->sampleRect(pane, layerBox->pos(), monitor->m_pixelSize);
+        const CBox rect = m_model->sampleRect(pane, layerBox->pos(), VetroRender::framebufferSize(monitor));
         if (rect.w < 1.0 || rect.h < 1.0)
             continue;
 

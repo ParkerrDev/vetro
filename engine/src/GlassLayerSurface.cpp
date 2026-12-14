@@ -19,7 +19,7 @@
 #include <hyprutils/math/Misc.hpp>
 
 static CBox transformedLayerBox(CBox pixelBox, PHLMONITOR monitor) {
-    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
     pixelBox.transform(transform, monitor->m_transformedSize.x, monitor->m_transformedSize.y).noNegativeSize().round();
     return pixelBox;
 }
@@ -212,7 +212,7 @@ CRegion CGlassLayerSurface::transformedBlurRegion(PHLMONITOR monitor, const CBox
     region.scale(static_cast<float>(monitor->m_scale));
     region.translate(rawBox.pos());
     region.intersect(rawBox.x, rawBox.y, rawBox.w, rawBox.h); // defensive
-    region.transform(Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform)),
+    region.transform(Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor))),
                       monitor->m_transformedSize.x, monitor->m_transformedSize.y);
     return region;
 }
