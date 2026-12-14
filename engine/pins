@@ -14,4 +14,4 @@
 # moved into this repository.
 efb50993780079460b0cbed1363e2166a2de1d9f 1386796fed405dba8d753fff517007ea6d7c7407 engine  # Hyprland 0.56.2, exact pane edges, decorations off before unload, Apple's own glass shader as the Author's pick, windows through windows and never the widgets, genie, jelly and wobble
 acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9 4a940f48270642d36fe55502fadc650bed646c7d engine  # Hyprland 0.57.1, render contexts, window/layer glass and motion validated
-11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 37be23f65d244dbd9dda50b5a1feb73a4628519c engine  # Hyprland 0.57.2, native Kern glass, rotated and mirrored outputs
+11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 de4edd4659c0efafe84a3130fb21cc27f193d104 engine  # Hyprland 0.57.2, native Kern glass, rotated and mirrored outputs
