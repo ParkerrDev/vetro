@@ -89,7 +89,8 @@ static void maps() {
     }
 }
 
-extern size_t kernCalls, kernMaps;
+extern size_t kernCalls, kernMaps, scalarCalls;
+bool usingScalar();
 static void settings() {
     std::mt19937 rng(9846);
     GlassRimConstants a{}, b{};
@@ -167,7 +168,30 @@ static void fallback() {
     assert(calls == kernCalls);
 }
 
+static void directEdges() {
+    std::mt19937_64 rng(324094);
+    auto draw = [&](double n) { return n * std::generate_canonical<double, 53>(rng); };
+    const double limits[] = {0., -1., 0.001, 0.999999e-6, 1e-6, 1.000001e-6, -1e-6, 1., 2., INFINITY, NAN};
+    for (int i = 0; i < 50000; ++i) {
+        float frost = float(draw(400));
+        double x = draw(12000) - 6000;
+        GlassSampleQuery query{{x, -x, draw(6000), draw(6000)}, draw(200), -draw(200),
+                               draw(6000), draw(6000), frost, int(draw(1000))};
+        if (i % 19 == 0) query.reach = INT32_MAX;
+        if (i % 17 == 0) query.source_w = 1e14;
+        CHECK(sample_rect, GlassRect, &query);
+        CHECK(frost_plan, GlassFrostPlan, frost);
+        const double bounce = i % 7 ? draw(2) - 1 : limits[i % std::size(limits)];
+        const double duration = i % 13 ? 0.001 + draw(2) : limits[i % std::size(limits)];
+        GlassSpring a{x, draw(800) - 400, draw(4000), duration, bounce}, b = a;
+        const double dt = i % 23 ? draw(0.12) : limits[i % std::size(limits)];
+        assert(glass_spring_step(&a, dt) == __real_glass_spring_step(&b, dt));
+        same("direct spring", i, &a, &b, sizeof(a));
+    }
+}
+
 int main() {
+    directEdges();
     fallback();
     settings();
     maps();
@@ -268,6 +292,13 @@ int main() {
         assert(!kernCalls && !kernMaps);
     else
         assert(kernCalls > 170000 && kernMaps == 300);
+    if (usingScalar()) {
+        assert(scalarCalls >= 150000);
+        assert(std::strcmp(std::getenv("VETRO_GLASS_BACKEND"), "kern") == 0);
+    } else {
+        assert(scalarCalls == 0);
+    }
+    std::printf("%zu direct calls in ", scalarCalls);
     std::printf("%zu native calls, %zu native maps. ", kernCalls, kernMaps);
     std::printf("%d matching outputs (%s)\n", checked, std::getenv("VETRO_GLASS_BACKEND"));
 }

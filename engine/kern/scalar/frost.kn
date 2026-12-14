@@ -1,0 +1,27 @@
+proc frost(f:f32) {
+    var reciprocal=f32(1.0);
+    if f>=f32(3.0) { reciprocal=f32(0.5); }
+    if f>=f32(7.0) { reciprocal=f32(0.25); }
+    if f>=f32(14.0) { reciprocal=f32(0.125); }
+    let wanted=f*reciprocal;
+    var variance=wanted*wanted;
+    if reciprocal<f32(1.0) { variance=variance-f32(0.25); }
+    if !(variance>=f32(0.0)) { return 1; }
+    let sigma=sqrt(variance);
+    let n=f32(0.1875)*sigma;
+    var passes=ceil(f64(n*n));
+    if passes<1.0 { passes=1.0; }
+    if passes>4.0 { passes=4.0; }
+    let width=sigma/sqrt(f32(passes));
+    var pairs=ceil(f64(f32(1.5)*width));
+    if pairs<1.0 { pairs=1.0; }
+    if pairs>8.0 { pairs=8.0; }
+    emitValue(0,1.0/f64(reciprocal));
+    emitValue(1,f64(sigma));
+    emitValue(2,0.0);
+    if sigma>f32(0.3) { emitValue(2,1.0); }
+    emitValue(3,passes);
+    emitValue(4,f64(width));
+    emitValue(5,pairs);
+    return 0;
+}

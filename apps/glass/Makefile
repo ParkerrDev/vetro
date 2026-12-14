@@ -26,8 +26,8 @@ all: vetro-glass
 include $(ENGINE)/kern/select.mk
 ifeq ($(MODEL_BACKEND),kern)
 LDLIBS += -lstdc++
-MODEL_OBJS := $(addprefix $(ENGINE)/build/kern/,dispatch.o glass-host.o glass-bridge.o map-host.o map-bridge.o)
-$(MODEL_OBJS) &: $(wildcard $(ENGINE)/kern/* $(ENGINE)/kern/numeric/*) $(HEADERS)
+MODEL_OBJS := $(addprefix $(ENGINE)/build/kern/,dispatch.o scalar.o glass-host.o glass-bridge.o map-host.o map-bridge.o)
+$(MODEL_OBJS) &: $(wildcard $(ENGINE)/kern/*.* $(ENGINE)/kern/checksums $(ENGINE)/kern/numeric/*.* $(ENGINE)/kern/scalar/*.kn) $(HEADERS)
 	$(MAKE) -C $(ENGINE) kern-objects
 endif
 

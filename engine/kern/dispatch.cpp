@@ -1,5 +1,6 @@
 // Only this translation unit knows the wire layout of the numeric task.
 // The linker keeps every original glass_* entry available as __real_glass_*.
+#include "scalar.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,7 +12,7 @@
 #include <new>
 #include <type_traits>
 #ifdef VETRO_TEST_KERN
-size_t kernCalls = 0, kernMaps = 0;
+size_t kernCalls = 0, kernMaps = 0, scalarCalls = 0;
 #endif
 
 extern "C" int glass_run(const void*, size_t, void*, size_t);
@@ -27,13 +28,17 @@ static_assert(sizeof(GlassLayout) == 72 && offsetof(GlassLayout, small) == 68);
 static_assert(sizeof(GlassFrostPlan) == 24 && sizeof(GlassDrawConstants) == 36);
 static_assert(sizeof(GlassReaches) == 24 && sizeof(GlassFrame) == 128);
 
-bool enabled() {
-    static const bool active = [] {
-        const char* value = std::getenv("VETRO_GLASS_BACKEND");
-        return !value || std::strcmp(value, "rust") != 0;
-    }();
-    return active;
-}
+enum class Backend { Rust, Stream, Scalar };
+const Backend backend = [] {
+    const char* value = std::getenv("VETRO_GLASS_BACKEND");
+    if (value && std::strcmp(value, "rust") == 0)
+        return Backend::Rust;
+    if ((value && std::strcmp(value, "stream") == 0) || !__builtin_cpu_supports("avx2") ||
+        !__builtin_cpu_supports("fma") || !scalar::compatible())
+        return Backend::Stream;
+    return Backend::Scalar;
+}();
+bool enabled() { return backend != Backend::Rust; }
 
 bool run(const double* input, size_t count, void* out, size_t bytes) {
     if (!enabled())
@@ -98,11 +103,21 @@ int mesh(const GlassMesh& m, const double* args, size_t count) {
 }
 } // namespace
 
+#ifdef VETRO_TEST_KERN
+bool usingScalar() { return backend == Backend::Scalar; }
+#endif
+
 extern "C" {
-int __wrap_glass_frost_plan(float f, GlassFrostPlan* out) {
+int stream_frost(float f, GlassFrostPlan* out) {
     if (compute(out, {1, f}))
         return 0;
     return __real_glass_frost_plan(f, out);
+}
+
+int __wrap_glass_frost_plan(float f, GlassFrostPlan* out) {
+    if (backend == Backend::Scalar && out)
+        return scalar::frost(f, out);
+    return stream_frost(f, out);
 }
 
 int __wrap_glass_layout(const GlassParams* p, double w, double h, GlassLayout* out) {
@@ -111,11 +126,17 @@ int __wrap_glass_layout(const GlassParams* p, double w, double h, GlassLayout* o
     return __real_glass_layout(p, w, h, out);
 }
 
-int __wrap_glass_sample_rect(const GlassSampleQuery* q, GlassRect* out) {
+int stream_sample(const GlassSampleQuery* q, GlassRect* out) {
     if (q && compute(out, {3, q->pane.x, q->pane.y, q->pane.w, q->pane.h, q->box_x, q->box_y, q->source_w,
                            q->source_h, q->frost, double(q->reach)}))
         return 0;
     return __real_glass_sample_rect(q, out);
+}
+
+int __wrap_glass_sample_rect(const GlassSampleQuery* q, GlassRect* out) {
+    if (backend == Backend::Scalar && q && out)
+        return scalar::sample(q, out);
+    return stream_sample(q, out);
 }
 
 int __wrap_glass_frame_strips(const GlassRect* r, double band, double corner, GlassFrame* out) {
@@ -163,7 +184,7 @@ int __wrap_glass_tone_peak(float dim, float boost, float light, GlassTonePeak* o
     return __real_glass_tone_peak(dim, boost, light, out);
 }
 
-int __wrap_glass_spring_step(GlassSpring* s, double dt) {
+int stream_spring(GlassSpring* s, double dt) {
     std::array<double, 2> pair;
     if (s && compute(&pair, {10, s->position, s->velocity, s->target, s->duration, s->bounce, dt})) {
         s->position = pair[0];
@@ -171,6 +192,12 @@ int __wrap_glass_spring_step(GlassSpring* s, double dt) {
         return 0;
     }
     return __real_glass_spring_step(s, dt);
+}
+
+int __wrap_glass_spring_step(GlassSpring* s, double dt) {
+    if (backend == Backend::Scalar && s)
+        return scalar::spring(s, dt);
+    return stream_spring(s, dt);
 }
 
 int __wrap_glass_selector_stretch(double speed, uint32_t dragging, GlassStretch* out) {

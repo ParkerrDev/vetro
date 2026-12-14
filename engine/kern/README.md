@@ -1,10 +1,10 @@
 # Glass in Kern
 
-The current engine and the glass tuner link two native Kern tasks on Linux x86-64. The normal build needs no Kern installation, Python runtime for the model, compiler download or JIT. The checked-in modules add about 138 KiB to the stripped plugin on the reference build.
+The current engine and the glass tuner link two native Kern tasks and a scalar backend on Linux x86-64. The normal build needs no Kern installation, Python runtime for the model, compiler download or JIT.
 
 ## Selection and rollback
 
-The C++ target triple selects the Linux x86-64 SysV host, including when cross-compiling. It uses the baseline ISA. Other targets, including x32, link the Rust model directly. A different GPU does not change this selection. The compositor still needs a compatible engine pin and its usual graphics support. Only the Hyprland 0.57.2 pin has been validated with this change. Older pins retain their original engine.
+The C++ target triple selects the Linux x86-64 SysV host, including when cross-compiling. It checks CPU features before selecting the direct backend. Set `VETRO_GLASS_BACKEND=stream` before startup to keep the original Kern stream for all calls. Other targets, including x32, link the Rust model directly. A different GPU does not change this selection. The compositor still needs a compatible engine pin and its usual graphics support. Only the Hyprland 0.57.2 pin has been validated with this change. Older pins retain their original engine.
 
 Set `VETRO_GLASS_BACKEND=rust` in the environment of Hyprland or the tuner **before starting it** to bypass Kern. Each process reads the setting once. To omit the modules at build time run `VETRO_GLASS_BACKEND=rust engine/build.sh --force` from the repository root. Unset the variable and force another build to restore automatic selection. Restart the process after replacing the library.
 
@@ -36,29 +36,50 @@ VETRO_GLASS_BACKEND=kern engine/build/kern/bench > engine/build/kern/rounds.csv
 python3 engine/kern/bench/summary.py < engine/build/kern/rounds.csv
 ```
 
-After editing Kern sources use `kern-rebuild` with the same compiler. Commit both modules and the checksums together. CI recompiles, audits and byte-compares them. The normal build verifies the recorded SHA-256 digests before embedding the trusted machine code. The numeric front end and host under [numeric](numeric/) are the reusable extension from the local Kern change d620db1. They lower decimal constants to binary64 bits and type-check math imports whose implementations use host libm. There is no runtime file loading.
+After editing Kern sources use `kern-rebuild` with the same compiler. Commit both modules, the generated scalar header and the checksums together. CI recompiles, audits and byte-compares them. The normal build verifies the recorded SHA-256 digests before embedding the trusted machine code. The numeric front end and host under [numeric](numeric/) are the reusable extension from the local Kern change d620db1. They lower decimal constants to binary64 bits and type-check math imports whose implementations use host libm. There is no runtime file loading.
 
 The pure tap limit has a separate specification. Synthesis reduced the conditional implementation to `clamp(x,1,48)`. Standalone code shrank from 605 to 580 bytes on x86 and 700 to 636 on Arm. Changing the cap to 47 produced a counterexample at 48. This proof applies to the helper. The floating-point and stateful tasks use differential tests.
 
-## Measurements
+## Direct numeric calls
 
-Reference source [f9a3d86](https://github.com/ParkerrDev/vetro/commit/f9a3d8698740e9844331827a796f27d6565ec3c9), Core i9-14900HX, Linux x86-64, GCC 16.2.1 and Rust 1.99.0. The benchmark ran on logical CPU 2. Times are nanoseconds per input, with the inclusive interquartile range in parentheses. Lower is better.
+The optional Kern scalar compiler in [numeric/scalar.py](numeric/scalar.py) checks each procedure in a standalone stream task and audits the resulting module. It also emits [scalar.hpp](scalar.hpp) for the system C++ compiler. The typed calls avoid setting up a stream, clearing the task storage and moving every math operation through a callback. Kern source defines all three algorithms. The generated code shares the C++ toolchain with the host. This comparison includes code generation and algorithm choices.
 
-| Implementation | Frost plan and sample rectangle | Spring step |
-| --- | ---: | ---: |
-| Kern | 327.86 (326.41 to 330.39) | 117.30 (116.70 to 118.07) |
-| C++23 | 23.52 (23.26 to 23.89) | 13.35 (13.22 to 13.55) |
-| C17 | 28.35 (27.97 to 28.60) | 13.94 (13.76 to 14.17) |
-| Rust | 40.02 (39.75 to 40.62) | 17.41 (17.14 to 17.76) |
+[scalar/frost.kn](scalar/frost.kn) and [scalar/sample.kn](scalar/sample.kn) use power-of-two reciprocals and floating-point grid coordinates. [scalar/spring.kn](scalar/spring.kn) evaluates the same three damped spring equations. The backend uses the math library for sine and cosine. For exponential arguments between -0.5 and 0.5 it uses a 193-entry table, explicit fused operations and a fifth-degree polynomial adapted from [Arm optimized-routines](https://github.com/ARM-software/optimized-routines/tree/9784b5797163a178338527ffc1bfff469ff9067b/math/scalar) under its [MIT license](numeric/ARM-LICENSE). Other arguments call the host exponential. No benchmark inputs, spring coefficients or results are cached.
 
-One warm-up round and 24 timed rounds rotate execution order. Each sample processes 2,048 seeded inputs 64 times and checks the final output bytes against Rust outside the timer. The C and C++ comparison functions cover this finite domain at `-O3 -ffp-contract=off`. Rust uses the existing locked release library. Kern includes the production ABI adapter and native stream host at `-O2`, including per-call zeroing, packing and callbacks. These small calls cost substantially more in Kern. They do not measure whole desktop performance. The observer recorded CPU and I/O pressure and an increase in the throttle counter. Energy readings were unavailable.
+The separately compiled object runs only after AVX2, FMA and three sensitive exponential results pass host checks. These probes cannot prove bit identity with every libm. Out-of-domain requests use the stream code. The other 28 operations continue to use the same Kern modules. The public spring step is a model API. The plugin currently uses the pane operations in its renderer.
 
-A separate short desktop run used a 2560 by 1600 nested Hyprland 0.57.2 at scale 1.6, the animated desk scene and the regular dark preset. Two three-second samples per build in reference, Kern, Kern, reference order yielded 214 to 216 frames each. The sums of the three model GPU stage timers were 1.11 and 1.16 ms for the reference and 1.23 and 1.33 ms for Kern. These timers cover GPU work and varied between runs. They cannot isolate CPU language overhead.
+## CPU measurements
 
-## Installation and regression checks
+The goal was lower median time than every baseline on each original workload with identical output bytes. Tests used Linux x86-64 on a Core i9-14900HX, logical CPU 2, GCC 16.2.1 and Rust 1.99.0. Reference source was Vetro `aff9e30`. The scalar extension was Kern `db30f4a`. Each round visits the four implementations in rotating order. After one warm-up, 24 rounds each process 2,048 seeded inputs 64 times. The harness compares each final batch byte for byte with Rust outside the timer. It calls the production ABI, including selection, checks and output writes.
 
-The 0.57.2 pin builds commit `37be23f`. A fresh local installation with cached Cargo dependencies took 24.86 s and produced a 3,295,928-byte stripped plugin. Under the same build script the reference took 25.35 s and produced 3,154,360 bytes. Peak RSS of the largest child was 849,992 KiB and 849,192 KiB respectively. These are single builds with eight jobs, so the timing difference is inconclusive.
+Median nanoseconds per input for seed 1701, lower is better. The first two columns use the original baselines. The last two target AVX2 and FMA for all implementations.
 
-The deterministic suite compares 10,000 geometry and motion cases, 10,000 settings cases, 300 cell maps and 300 pane merges against the original Rust ABI. Both configurations matched all 183,034 output comparisons. The native pass counted 181,527 task calls and 300 map calls. The override counted zero. The comparison includes error handling and requests beyond native limits.
+| Implementation | Pane | Spring | Pane, matched CPU | Spring, matched CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Kern | 10.38 | 11.68 | 10.44 | 11.47 |
+| C++23 | 23.69 | 13.98 | 15.16 | 12.93 |
+| C17 | 28.34 | 13.87 | 18.19 | 13.87 |
+| Rust | 41.10 | 17.45 | 25.41 | 38.50 |
 
-In an isolated compositor, the installed plugin and the original produced identical screenshots on output transforms 1, 3, 5 and 7. Pane geometry matched by layer on all five transforms tested. A normal view captured after rotating back differed from a fresh view by up to two levels per color channel. The same discrepancy appeared with the original on both sides. Holding the normal scene fixed across two loads of each plugin produced eight byte-identical screenshots.
+The original C and C++ comparison routines cover finite inputs with `-O3 -ffp-contract=off`. The matched build adds the same `-fno-math-errno -fno-plt -mavx2 -mfma -mprefer-vector-width=128` as the scalar backend. Rust uses the existing locked release library, rebuilt with `-C target-feature=+avx2,+fma` for the matched run. The faster Rust spring result came from the standard build. Its slowdown under the additional flags has not been isolated.
+
+The original Kern stream measured 285.99 ns for a pane and 103.86 ns for a spring in a separate baseline run. The matched CPU interquartile ranges for direct Kern were 10.25 to 10.73 ns and 11.34 to 12.07 ns. On held-out seeds 24681357 and 45678901 Kern beat all three competitors in 48 of 48 matched CPU rounds per workload. The second held-out run had wide variation, with 10.15 to 19.41 ns and 11.05 to 18.19 ns interquartile ranges. No samples were removed. The observer reported throttling and memory pressure. No power claim, independent evaluation or whole-desktop speedup follows from this result.
+
+Run both comparisons on an AVX2 and FMA host from the repository root. The second executable explicitly targets those features.
+
+```sh
+make -C engine build/kern/bench build/kern/equal
+for seed in 1701 24681357 45678901; do
+    for name in bench equal; do
+        file="engine/build/kern/$name-$seed.csv"
+        VETRO_GLASS_BACKEND=kern taskset -c 2 "engine/build/kern/$name" "$seed" > "$file"
+        python3 engine/kern/bench/summary.py < "$file"
+    done
+done
+```
+
+Kern synthesis enumerated table radii 24, 48, 96, 192, 384 and 768 with seed 1 and budget 6. Each trial passed the differential tests. The objective minimized table bytes among candidates within 3% of the best median spring time relative to the fastest competitor in each of 72 training rounds. Radius 96 was the smallest eligible choice at 3,088 bytes. Only seed 1701 was used in that search.
+
+## Regression checks
+
+The suite compares 333,034 outputs for each of automatic, stream-only and Rust modes. This includes 50,000 extra groups of boundary cases for the three direct operations. GCC and Clang passed all three configurations. The automatic tests counted 169,552 direct calls. The stream override and an emulated Nehalem CPU each counted zero direct calls and passed the same comparisons.
