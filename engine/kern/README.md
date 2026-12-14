@@ -83,3 +83,5 @@ Kern synthesis enumerated table radii 24, 48, 96, 192, 384 and 768 with seed 1 a
 ## Regression checks
 
 The suite compares 333,034 outputs for each of automatic, stream-only and Rust modes. This includes 50,000 extra groups of boundary cases for the three direct operations. GCC and Clang passed all three configurations. The automatic tests counted 169,552 direct calls. The stream override and an emulated Nehalem CPU each counted zero direct calls and passed the same comparisons.
+
+The Hyprland 0.57.2 installer pin selects `de4edd4`. A fresh install in an isolated home passed the installer's version check. The stripped plugin grew by 8,592 bytes from the previous stream build. Eight screenshots of the same static scene across two loads of each plugin were byte-identical on nested Hyprland at 2560 by 1600 and scale 1.6.
