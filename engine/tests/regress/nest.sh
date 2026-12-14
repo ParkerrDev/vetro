@@ -44,7 +44,7 @@ nctl() { hyprctl -i "$SIG" "$@"; }
 # Puts the work directory together: the configs, the scenes and the backgrounds.
 nest_prepare() {
   mkdir -p "$W/bg" "$W/scenes"
-  sed "s|@WORK@|$W|g" "$HERE/lab.lua" > "$NEST_CONFIG"
+  sed "s|@WORK@|$W|g; s|@ROT@|${ROT:-0}|g" "$HERE/lab.lua" > "$NEST_CONFIG"
   cp "$HERE/lab.qml" "$W/lab.qml"
   [ -f "$W/bg/bg-busy.png" ] && [ -f "$W/bg/bg-light.png" ] || python3 -I "$HERE/backgrounds.py" "$W/bg"
   python3 -I "$HERE/scenes.py" "$W/scenes"

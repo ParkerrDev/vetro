@@ -10,7 +10,8 @@ hl.config({
   misc = { disable_hyprland_logo = true, disable_splash_rendering = true, disable_watchdog_warning = true },
 })
 
-hl.monitor({ output = "", mode = "2560x1600@60", position = "0x0", scale = 1.6 })
+-- @ROT@ is the output's transform: 0 as it comes, 1 and 3 turned on their sides (run.sh rotated)
+hl.monitor({ output = "", mode = "2560x1600@60", position = "0x0", scale = 1.6, transform = @ROT@ })
 
 if hl.plugin.hyprglass then
   local ok, glass = pcall(dofile, W .. "/glass-config.lua")

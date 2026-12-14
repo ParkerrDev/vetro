@@ -66,7 +66,19 @@ def dimmed(bg, text, dim, card):
     return {"bg": bg, "text": text, "pan": 0, "threshold": midway, "layers": [{"ns": "lab:full", "full": True, "x": 0, "y": 0, "w": 1600, "h": 1000, "shapes": shapes}]}
 
 
+def rot(bg, text, fill):
+    """The same kinds of surface on a 1000x1600 logical canvas: the 2560x1600 output turned on its side (run.sh rotated)."""
+    menu = {"kind": "rrect", "x": 180, "y": 700, "w": 640, "h": 470, "r": 18, "fill": fill, "title": "MENU", "rows": ROWS, "selected": 2, "shadow": 0.02}
+    return {"bg": bg, "text": text, "pan": 0, "threshold": 0.04, "layers": [
+        one("lab:bar", 5, 5, 60, 1590, 30, fill),
+        one("lab:launch", 120, 400, 384, 274, 14, fill, title="NEXT LAUNCH", big="T- 01:16:31"),
+        one("lab:weather", 600, 120, 318, 238, 14, fill, title="CAPE CANAVERAL", big="24 Clear"),
+        {"ns": "lab:menu", "full": True, "overlay": True, "x": 0, "y": 0, "w": 1000, "h": 1600, "shapes": [menu]},
+    ]}
+
+
 SCENES = {
+    "rot": rot("bg-busy.png", "#ffffff", DARK),
     "popups": {"bg": "bg-busy.png", "text": "#ffffff", "threshold": 0.10, "layers": [
         {**one(ns, x, 5, 480, 36, 18, [0, 0, 0, 0.2]), "popup": True}
         for ns, x in [("vetro:bar", 5), ("omarchy-bar", 560), ("lab:bar", 1115)]
