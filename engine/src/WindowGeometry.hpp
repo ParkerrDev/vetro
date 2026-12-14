@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Globals.hpp"
+#include "RenderContext.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
@@ -76,7 +77,7 @@ namespace WindowGeometry {
     if (!monitor)
         return box;
 
-    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform));
+    const auto transform = Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)));
     box.transform(transform, monitor->m_transformedSize.x, monitor->m_transformedSize.y);
     return box;
 }
