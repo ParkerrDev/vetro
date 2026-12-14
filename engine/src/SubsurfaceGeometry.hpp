@@ -91,7 +91,7 @@ namespace SubsurfaceGeometry {
     region.scale(static_cast<float>(monitor->m_scale));
     region.translate(rawBox.pos());
     region.intersect(rawBox.x, rawBox.y, rawBox.w, rawBox.h);
-    region.transform(Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform)),
+    region.transform(Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor))),
                       monitor->m_transformedSize.x, monitor->m_transformedSize.y);
     return region;
 }
@@ -108,7 +108,7 @@ namespace SubsurfaceGeometry {
     if (!monitor)
         return radii;
 
-    switch (Math::wlTransformToHyprutils(Math::invertTransform(monitor->m_transform))) {
+    switch (Math::wlTransformToHyprutils(Math::invertTransform(VetroRender::framebufferTransform(monitor)))) {
         case HYPRUTILS_TRANSFORM_NORMAL: return radii;
         case HYPRUTILS_TRANSFORM_90: return {radii[3], radii[0], radii[1], radii[2]};
         case HYPRUTILS_TRANSFORM_180: return {radii[2], radii[3], radii[0], radii[1]};

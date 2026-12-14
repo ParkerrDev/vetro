@@ -299,7 +299,7 @@ namespace Backdrop {
     bool possible(const PHLMONITOR& monitor) {
         if (!g_pGlobalState || !monitor)
             return false;
-        return readIntegerConfig(g_pGlobalState->config.xpMode) == 0 && monitor->m_transform == WL_OUTPUT_TRANSFORM_NORMAL;
+        return readIntegerConfig(g_pGlobalState->config.xpMode) == 0 && VetroRender::framebufferTransform(monitor) == WL_OUTPUT_TRANSFORM_NORMAL;
     }
 
     void request(const PHLMONITOR& monitor) {
@@ -340,8 +340,9 @@ namespace Backdrop {
         if (!frame || !possible(monitor) || RenderGuards::isForeignRender() || VetroRender::context().m_renderingSnapshot)
             return nullptr;
 
-        const int width  = static_cast<int>(monitor->m_pixelSize.x);
-        const int height = static_cast<int>(monitor->m_pixelSize.y);
+        const Vector2D fbSize = VetroRender::framebufferSize(monitor);
+        const int      width  = static_cast<int>(fbSize.x);
+        const int      height = static_cast<int>(fbSize.y);
         if (width < 1 || height < 1 || static_cast<int>(frame->m_size.x) != width || static_cast<int>(frame->m_size.y) != height)
             return nullptr;
 
