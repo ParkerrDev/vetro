@@ -5,7 +5,7 @@
 #   run.sh cost OLD.so NEW.so [ROUNDS [SECONDS]]  the benchmark scene's GPU time per frame, alternating
 #   run.sh inspect OLD NEW [SCENE]               what each build decided for a scene (hyprctl hyprglass model and panes)
 #   run.sh popups NEW.so                        independent glass for bar cards only
-#   run.sh rotated NEW.so [TRANSFORM ...]       every pane of a build on outputs turned on their sides (default 1 3 5 7)
+#   run.sh rotated NEW.so [TRANSFORM ...]       every pane of a build on outputs with a transform (default 1 to 7)
 #   run.sh start | stop                          the hidden nested compositor by hand
 #
 # Each build is loaded into a nested compositor of its own on a hidden workspace,
@@ -159,11 +159,11 @@ popups() {
     ! grep -qF 'lab:bar popup:' "$report"
 }
 
-# An output turned a quarter (transform 1, 3, 5 or 7) is drawn into a framebuffer of the turned size.
-# The build must still find every pane there and give it the lens model, not the classic shader.
+# An output with any transform (1 to 7: turned a quarter or a half, or flipped) is drawn into a framebuffer
+# in the orientation the user sees. The build must still find every pane there and give it the lens model, not the classic shader.
 rotated() {
   local so="$1"; shift
-  local transforms=("$@"); [ ${#transforms[@]} -gt 0 ] || transforms=(1 3 5 7)
+  local transforms=("$@"); [ ${#transforms[@]} -gt 0 ] || transforms=(1 2 3 4 5 6 7)
   local t status=0 report
   mkdir -p "$W/out"
   for t in "${transforms[@]}"; do
