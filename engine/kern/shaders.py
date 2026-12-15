@@ -29,14 +29,12 @@ inline constexpr char tunedSource[] = R"VETRO(""" + source + """)VETRO";
 
 def generate(compiler):
     sources = {}
-    for path in sorted(SRC.glob("*.pig")):
-        if path.stem == "layout":
-            continue
+    for path in sorted((SHADERS / "slop").glob("*.pig")):
         try:
             sources[path.stem] = Fragment(path.read_text(), templates=True).compile()
         except ValueError as exc:
             raise ValueError(f"{path}: {exc}") from exc
-    yield SRC / "tuned.hpp", tuned(compiler, (SRC / "quartz27.pig").read_text())
+    yield SRC / "tuned.hpp", tuned(compiler, (SHADERS / "slop/quartz27.pig").read_text())
     header = """#pragma once
 
 #include <unordered_map>
