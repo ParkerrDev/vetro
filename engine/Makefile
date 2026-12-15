@@ -38,7 +38,7 @@ HEADERS = $(wildcard src/*.hpp) crates/glass-ffi/include/glass_ffi.h
 # panic = "abort" means nothing can unwind into the compositor.
 CARGO ?= cargo
 GLASS_LIB = target/release/libglass_ffi.a
-RUST_SOURCES = Cargo.toml Cargo.lock $(shell find crates -type f \( -name '*.rs' -o -name '*.frag' -o -name Cargo.toml \))
+RUST_SOURCES = Cargo.toml Cargo.lock $(shell find crates -type f \( -name '*.rs' -o -name '*.frag' -o -name '*.glsl' -o -name Cargo.toml \))
 
 # ── hyprglass_item_v1 protocol helper ────────────────────────────────────────
 # Built as its own shared library and embedded (via ItemHelperBlob.S) inside
@@ -63,6 +63,8 @@ ITEM_HELPER_BLOB_OBJ = src/ItemHelperBlob.o
 all: $(TARGET)
 
 include kern/build.mk
+
+src/Meniscus.o: kern/fragment/tuned.hpp
 
 %.o : %.cpp $(HEADERS)
 	@echo "[$(CXX)] $<"

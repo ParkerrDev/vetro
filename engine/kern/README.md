@@ -1,4 +1,4 @@
-# Glass in Kern
+# Glass in SlopLang
 
 The current engine and the glass tuner link two native Kern tasks and a scalar backend on Linux x86-64. The normal build needs no Kern installation, Python runtime for the model, compiler download or JIT.
 
@@ -6,7 +6,7 @@ The current engine and the glass tuner link two native Kern tasks and a scalar b
 
 The C++ target triple selects the Linux x86-64 SysV host, including when cross-compiling. It checks CPU features before selecting the direct backend. Set `VETRO_GLASS_BACKEND=stream` before startup to keep the original Kern stream for all calls. Other targets, including x32, link the Rust model directly. A different GPU does not change this selection. The compositor still needs a compatible engine pin and its usual graphics support. Only the Hyprland 0.57.2 pin has been validated with this change. Older pins retain their original engine.
 
-Set `VETRO_GLASS_BACKEND=rust` in the environment of Hyprland or the tuner **before starting it** to bypass Kern. Each process reads the setting once. To omit the modules at build time run `VETRO_GLASS_BACKEND=rust engine/build.sh --force` from the repository root. Unset the variable and force another build to restore automatic selection. Restart the process after replacing the library.
+Set `VETRO_GLASS_BACKEND=rust` in the environment of Hyprland or the tuner **before starting it** to bypass the native CPU modules. Each process reads the setting once. To omit the modules at build time run `VETRO_GLASS_BACKEND=rust engine/build.sh --force` from the repository root. Unset the variable and force another build to restore automatic selection. Restart the process after replacing the library.
 
 ## What runs where
 
@@ -19,7 +19,7 @@ Set `VETRO_GLASS_BACKEND=rust` in the environment of Hyprland or the tuner **bef
 
 The C++ adapter packs arguments and copies results into the existing ABI. Unsupported requests, invalid buffers, task failures and allocation failures take the original implementation. Native limits include four samples per union, 20 known panes per merge, 128 detected patches, 4,194,304 cells and a 64 by 64 mesh. Large maps use a fresh sparse anonymous mapping of about 120 MiB. Small requests use stack storage.
 
-Rust still handles preset resolution and storage, text parsing, metadata and shader sources. C++ handles Hyprland and graphics resources. OpenGL runs the shaders. The desktop shell, daemons, widgets and GTK interface keep their existing runtimes.
+The [fragment target](fragment/README.md) generates all 19 fragment programs and a specialized variant. Rust handles preset resolution and storage, text parsing, metadata and material constants. C++ handles Hyprland and graphics resources. OpenGL runs the shaders. The desktop shell, daemons, widgets and GTK interface keep their existing runtimes.
 
 ## Reproduce
 
@@ -84,4 +84,4 @@ Kern synthesis enumerated table radii 24, 48, 96, 192, 384 and 768 with seed 1 a
 
 The suite compares 333,034 outputs for each of automatic, stream-only and Rust modes. This includes 50,000 extra groups of boundary cases for the three direct operations. GCC and Clang passed all three configurations. The automatic tests counted 169,552 direct calls. The stream override and an emulated Nehalem CPU each counted zero direct calls and passed the same comparisons.
 
-The Hyprland 0.57.2 installer pin selects `de4edd4`. A fresh install in an isolated home passed the installer's version check. The stripped plugin grew by 8,592 bytes from the previous stream build. Eight screenshots of the same static scene across two loads of each plugin were byte-identical on nested Hyprland at 2560 by 1600 and scale 1.6.
+The earlier CPU-only Hyprland 0.57.2 build used `de4edd4`. A fresh install in an isolated home passed the installer's version check. The stripped plugin grew by 8,592 bytes from the previous stream build. Eight screenshots of the same static scene across two loads of each plugin were byte-identical on nested Hyprland at 2560 by 1600 and scale 1.6.

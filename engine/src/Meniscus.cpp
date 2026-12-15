@@ -4,6 +4,7 @@
 #include "Diagnostics.hpp"
 #include "Globals.hpp"
 #include "Tuning.hpp"
+#include "../kern/fragment/tuned.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -246,6 +247,13 @@ void SPrograms::initializeIfNeeded() {
         const GLuint index = glGetUniformBlockIndex(quartz.shader->program(), "GlassParams27");
         if (index != GL_INVALID_INDEX)
             glUniformBlockBinding(quartz.shader->program(), index, QUARTZ_BLOCK_BINDING);
+        tunedReady = tuned.shader->createProgram(g_pHyprOpenGL->m_shaders->TEXVERTSRC, Slop::tunedSource, true);
+        if (tunedReady) {
+            const GLuint slot = glGetUniformBlockIndex(tuned.shader->program(), "GlassParams27");
+            tunedReady = slot != GL_INVALID_INDEX;
+            if (tunedReady)
+                glUniformBlockBinding(tuned.shader->program(), slot, QUARTZ_BLOCK_BINDING);
+        }
         if (!quartzBlock)
             glGenBuffers(1, &quartzBlock);
     }
@@ -257,12 +265,13 @@ void SPrograms::initializeIfNeeded() {
 
 void SPrograms::destroy() {
     for (auto* program : {&coverage, &outline, &fieldBlur, &field, &cells, &shadowBlur, &reduce, &frostBlur, &shadow, &face, &glass, &quartz, &quartzSeed, &quartzFlood,
-                          &quartzClean, &changes})
+                          &quartzClean, &changes, &tuned})
         program->destroy();
     if (quartzBlock) {
         glDeleteBuffers(1, &quartzBlock);
         quartzBlock = 0;
     }
+    tunedReady = false;
     m_ready  = false;
     m_failed = false;
 }
@@ -1906,7 +1915,8 @@ void drawQuartzWindow(const SP<Render::IFramebuffer>& target, const SQuartzWindo
     if (region.empty())
         return;
 
-    auto& program = programs.quartz;
+    const bool fast = programs.tunedReady && Slop::matches(pane.quartz.block);
+    auto& program = fast ? programs.tuned : programs.quartz;
     auto  shader  = g_pHyprOpenGL->useShader(program.shader);
     shader->setUniformInt(SHADER_TEX, 0);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
@@ -2040,7 +2050,8 @@ void CLayer::drawQuartz(const SP<Render::IFramebuffer>& target, const CBox& laye
     const CBox  bounds    = CBox{layerBox.x, layerBox.y, layerBox.w, layerBox.h}.intersection(CBox{{}, target->m_size});
     const auto& damage    = VetroRender::context().m_data.damage;
 
-    auto& program = programs.quartz;
+    const bool fast = programs.tunedReady && Slop::matches(m_quartz.block);
+    auto& program = fast ? programs.tuned : programs.quartz;
     auto  shader  = g_pHyprOpenGL->useShader(program.shader);
     shader->setUniformInt(SHADER_TEX, 0);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));

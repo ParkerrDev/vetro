@@ -107,6 +107,8 @@ struct SPrograms {
     CProgram face;
     CProgram glass;
     CProgram quartz;
+    CProgram tuned;
+    bool     tunedReady = false;
     CProgram quartzSeed;
     CProgram quartzFlood;
     CProgram quartzClean;

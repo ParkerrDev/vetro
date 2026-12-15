@@ -93,3 +93,13 @@ $(KERN_DIR)/rust/release/libglass_ffi.a: $(RUST_SOURCES) | $(KERN_DIR)
 
 $(KERN_DIR)/equal: kern/bench/run.cpp $(KERN_DIR)/equal-c.o $(KERN_DIR)/equal-cpp.o $(KERN_MODEL) $(KERN_DIR)/rust/release/libglass_ffi.a
 	$(CXX) $(BENCH_FLAGS) -std=c++23 $(KERN_WRAP) $^ -lm -ldl -o $@
+
+# Shaders are shipped as source for the GLES driver on every architecture.
+.PHONY: fragment-rebuild fragment-verify
+fragment-rebuild:
+	python3 -B kern/shaders.py $(KERN_ROOT)/kern --write
+
+fragment-verify:
+	python3 -B kern/shaders.py $(KERN_ROOT)/kern
+
+kern-verify: fragment-verify
