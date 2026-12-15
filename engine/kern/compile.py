@@ -4,6 +4,7 @@ import subprocess
 import sys
 
 from numeric.build import build
+from numeric.map import compile_map
 from numeric.scalar import compile_header
 
 compiler = Path(sys.argv[1]).resolve()
@@ -20,7 +21,9 @@ subprocess.run([compiler, "--json", "check", root/"taps.kn", "--spec",
 helper = join("taps").replace("fn main(", "fn taps(")
 model = join("materials common wire passes quantile lens motion wobble shape light quartz model wanted main")
 build(compiler, helper+model, out/"glass.ksm")
-build(compiler, join("map wire quantile scan"), out/"map.ksm")
+pane = join("map wire quantile scan")
+build(compiler, pane, out/"map.ksm")
+compile_map(compiler, pane, out/"map.inc")
 
 # Direct calls and their independently checked stream envelopes share the
 # same .kn procedures. Radius 96 covers |x| <= 0.5 with a 3088 byte table.

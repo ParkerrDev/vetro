@@ -1,6 +1,7 @@
 // The Rust ABI is the oracle, including output mutations and return status.
 #include <array>
 #include <cassert>
+#include <cfenv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -52,6 +53,25 @@ static void comparePanes(int i, const Buffers& a, const Buffers& b) {
     same("fit", i, a.fit, b.fit, sizeof(a.fit));
 }
 
+extern "C" int map_aot_run(const void*, size_t, void*, size_t);
+
+static void mapHost() {
+    const double header[] = {1, 1, 0, 2, 12, 24, 8, 8};
+    unsigned char in[sizeof(header) + 4]{};
+    unsigned char out[128 * 72 + 4 + 1]{};
+    std::memcpy(in, header, sizeof(header));
+    std::fenv_t saved;
+    assert(std::fegetenv(&saved) == 0);
+    assert(std::fesetround(FE_DOWNWARD) == 0);
+    assert(!map_aot_run(in, sizeof(in) - 1, out, sizeof(out)));
+    assert(!map_aot_run(in, sizeof(in), out, sizeof(out) - 1));
+    assert(std::fegetround() == FE_DOWNWARD);
+    assert(map_aot_run(in, sizeof(in), out, sizeof(out)));
+    assert(out[sizeof(out) - 1] == 255);
+    assert(std::fegetround() == FE_DOWNWARD);
+    assert(std::fesetenv(&saved) == 0);
+}
+
 static void maps() {
     std::mt19937 rng(111);
     for (int i = 0; i < 300; ++i) {
@@ -89,7 +109,7 @@ static void maps() {
     }
 }
 
-extern size_t kernCalls, kernMaps, scalarCalls;
+extern size_t kernCalls, kernMaps, aotMaps, scalarCalls;
 bool usingScalar();
 static void settings() {
     std::mt19937 rng(9846);
@@ -194,6 +214,7 @@ int main() {
     directEdges();
     fallback();
     settings();
+    mapHost();
     maps();
     std::mt19937_64 random(0x564554524f);
     auto value = [&](double n) { return std::generate_canonical<double, 53>(random) * n; };
@@ -292,6 +313,7 @@ int main() {
         assert(!kernCalls && !kernMaps);
     else
         assert(kernCalls > 170000 && kernMaps == 300);
+    assert(aotMaps == (usingScalar() ? 300u : 0u));
     if (usingScalar()) {
         assert(scalarCalls >= 150000);
         assert(std::strcmp(std::getenv("VETRO_GLASS_BACKEND"), "kern") == 0);

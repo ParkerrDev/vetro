@@ -12,7 +12,7 @@
 #include <new>
 #include <type_traits>
 #ifdef VETRO_TEST_KERN
-size_t kernCalls = 0, kernMaps = 0, scalarCalls = 0;
+size_t kernCalls = 0, kernMaps = 0, aotMaps = 0, scalarCalls = 0;
 #endif
 
 extern "C" int glass_run(const void*, size_t, void*, size_t);
@@ -323,6 +323,7 @@ extern "C" int __wrap_glass_tuning_set(GlassTuning* t, uint32_t index, float x) 
 }
 
 extern "C" int map_run(const void*, size_t, void*, size_t);
+extern "C" int map_aot_run(const void*, size_t, void*, size_t);
 
 namespace {
 template <class T> bool room(T* p, size_t n) {
@@ -357,7 +358,8 @@ bool mapCells(const GlassMapRequest& q, GlassPaneBuffers& out) {
     std::memcpy(data.get(), header, sizeof(header));
     std::memcpy(data.get() + sizeof(header), q.cells.data, size * 4);
     const auto answer = data.get() + input;
-    const bool ok = map_run(data.get(), input, answer, output);
+    const auto run = backend == Backend::Scalar ? map_aot_run : map_run;
+    const bool ok = run(data.get(), input, answer, output);
 #ifdef VETRO_TEST_KERN
     if (!ok)
         std::abort();
@@ -383,6 +385,8 @@ bool mapCells(const GlassMapRequest& q, GlassPaneBuffers& out) {
     out.fit_count = size;
 #ifdef VETRO_TEST_KERN
     ++kernMaps;
+    if (run == map_aot_run)
+        ++aotMaps;
 #endif
     return true;
 }

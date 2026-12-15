@@ -27,8 +27,8 @@ Run these commands from the repository root on Linux x86-64. The separate compil
 
 ```sh
 git clone https://github.com/ParkerrDev/slop-lang.git ../kern-compiler
-git -C ../kern-compiler checkout --detach 0bc4d7e59fa35cb8b9a76a072b86fafab68cb9bc
-make -C ../kern-compiler kern
+git -C ../kern-compiler checkout --detach 3dc3bfb642e017fc3d70bb1b2728981e9aad35a1
+make -C ../kern-compiler slop
 make -C engine kern-verify KERN_ROOT="$PWD/../kern-compiler"
 make -C engine kern-test
 make -C engine build/kern/bench
@@ -36,7 +36,7 @@ VETRO_GLASS_BACKEND=kern engine/build/kern/bench > engine/build/kern/rounds.csv
 python3 engine/kern/bench/summary.py < engine/build/kern/rounds.csv
 ```
 
-After editing Kern sources use `kern-rebuild` with the same compiler. Commit both modules, the generated scalar header and the checksums together. CI recompiles, audits and byte-compares them. The normal build verifies the recorded SHA-256 digests before embedding the trusted machine code. The numeric front end and host under [numeric](numeric/) are the reusable extension from the local Kern change d620db1. They lower decimal constants to binary64 bits and type-check math imports whose implementations use host libm. There is no runtime file loading.
+After editing Kern sources use `kern-rebuild` with the same compiler. Commit both modules, the generated pane code and scalar header, and the checksums together. CI recompiles, audits and byte-compares them. The normal build verifies the recorded SHA-256 digests before embedding the trusted machine code. The numeric front end and host under [numeric](numeric/) are the reusable extension from the local Kern change d620db1. They lower decimal constants to binary64 bits and type-check math imports whose implementations use host libm. There is no runtime file loading.
 
 The pure tap limit has a separate specification. Synthesis reduced the conditional implementation to `clamp(x,1,48)`. Standalone code shrank from 605 to 580 bytes on x86 and 700 to 636 on Arm. Changing the cap to 47 produced a counterexample at 48. This proof applies to the helper. The floating-point and stateful tasks use differential tests.
 
@@ -46,7 +46,22 @@ The optional Kern scalar compiler in [numeric/scalar.py](numeric/scalar.py) chec
 
 [scalar/frost.kn](scalar/frost.kn) and [scalar/sample.kn](scalar/sample.kn) use power-of-two reciprocals and floating-point grid coordinates. [scalar/spring.kn](scalar/spring.kn) evaluates the same three damped spring equations. The backend uses the math library for sine and cosine. For exponential arguments between -0.5 and 0.5 it uses a 193-entry table, explicit fused operations and a fifth-degree polynomial adapted from [Arm optimized-routines](https://github.com/ARM-software/optimized-routines/tree/9784b5797163a178338527ffc1bfff469ff9067b/math/scalar) under its [MIT license](numeric/ARM-LICENSE). Other arguments call the host exponential. No benchmark inputs, spring coefficients or results are cached.
 
-The separately compiled object runs only after AVX2, FMA and three sensitive exponential results pass host checks. These probes cannot prove bit identity with every libm. Out-of-domain requests use the stream code. The other 28 operations continue to use the same Kern modules. The public spring step is a model API. The plugin currently uses the pane operations in its renderer.
+The separately compiled object runs only after AVX2, FMA and three sensitive exponential results pass host checks. These probes cannot prove bit identity with every libm. Out-of-domain requests use the stream code. The pane detector also uses the optimized path. The other 27 operations continue to use the same Kern modules. The public spring step is a model API. The plugin currently uses the pane operations in its renderer.
+
+## Pane detection
+
+On the direct backend, SlopLang compiles the checked pane task ahead of time. [numeric/map.py](numeric/map.py) adds the binary64 math and wire operations to the compiler's checked C output. The system C compiler builds [map.inc](map.inc) with floating-point contraction disabled. The host discards incomplete transfers and restores the caller's floating-point environment on success or failure. Stream mode runs the same source through the original module.
+
+Run the paired benchmark on Linux x86-64 from the repository root.
+
+```sh
+make -C engine build/kern/maps
+for seed in 51319 85001; do
+    taskset -c 2 engine/build/kern/maps "$seed" > "engine/build/kern/maps-$seed.csv"
+done
+```
+
+Each scene gets two warm-ups and 24 alternating pairs of four calls per backend, including arena allocation and release. Each pair compares the full output bytes. Across both seeds on the Core i9-14900HX, the optimized task won all 288 pairs. For seed 51319 the median time on a dense 320 by 200 cell map fell from 6.32 ms to 1.90 ms. Median paired speedups ranged from 1.36 times on empty maps to 3.32 times on dense maps. The observer reported CPU pressure and throttling. These timings exclude GPU work, readback and the C++ adapter.
 
 ## CPU measurements
 
