@@ -1,8 +1,8 @@
-[![Vetro. Liquid glass for Omarchy. The glass settings window over Omarchy’s Ethereal wallpaper.](preview.webp)](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
-
 # Vetro
 
-**Liquid glass for Omarchy.** Your wallpaper bends at the edges of windows, the bar and its popups. Open the notification panel and alerts on that screen fold into the list. Your theme stays in place.
+Drag a window across your wallpaper and watch the image bend at the edges. Vetro adds liquid glass to Omarchy’s windows, bar, menus and notifications while keeping your theme and wallpaper.
+
+[![A window flexes as it moves and folds away to reveal the launcher and calendar](assets/branding/preview.webp)](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
 
 [Watch the 55-second film with sound](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4) · [See the desktop](#on-the-desktop) · [Setup](#setup)
 
@@ -12,7 +12,7 @@
 omarchy plugin add https://github.com/ParkerrDev/vetro --enable
 ```
 
-The **V** button opens setup in a terminal, shows the changes and asks before installing or activating anything. After setup it opens **Vetro Glass**; right-click turns Vetro on or off. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
+Click **V** in the tray to review the proposed changes in a terminal. Setup asks before installing and again before activation. Once installed, click **V** to open **Vetro Glass** or right-click to toggle the effect. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
 
 > Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
 
@@ -20,9 +20,9 @@ The **V** button opens setup in a terminal, shows the changes and asks before in
 
 ## On the desktop
 
-Drag a window to see the glass move with it. In Vetro Glass you can dial in the frost, tint and refraction, choose how windows open and close, and hold to compare your changes with the saved look.
+Open Vetro Glass and move the frost slider. Use **Hold to compare** to see the saved look, then release it to return to your preview. You can also change tint, refraction and how windows open and close.
 
-![A window flexes as it moves, folds away on close, then gives way to the launcher and the calendar](assets/branding/preview.webp)
+[![Vetro Glass settings on the Ethereal wallpaper](preview.webp)](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
 
 | The launcher over open windows | The same glass on a different wallpaper |
 | --- | --- |
@@ -31,11 +31,9 @@ Drag a window to see the glass move with it. In Vetro Glass you can dial in the 
 <details>
 <summary><b>What changes</b></summary>
 
-<br>
-
 | | |
 |---|---|
-| **Bar** | Omarchy's own bar, every widget of it, on a pane of glass. The workspace selector is a drop of glass that glides from number to number. |
+| **Bar** | Omarchy’s bar and widgets share a pane of glass. The workspace selector is a drop of glass that glides from number to number. |
 | **Menu** | Omarchy's menu and app launcher on glass, over a frosted screen. |
 | **Panels** | The calendar and the other panels the bar opens. |
 | **Notifications** | The bell opens history. Popups fold into it on that screen. Use the trash button on one card to dismiss it or the one in the header to clear the list. |
@@ -49,12 +47,8 @@ Your theme, wallpaper and terminal colours stay the theme's. While Vetro is on, 
 
 </details>
 
----
-
 <details>
 <summary><b>How it works</b></summary>
-
-<br>
 
 ### The engine
 
@@ -78,12 +72,8 @@ Omarchy's shell reads `~/.config/omarchy/shell.toml` over the theme's own, key b
 
 </details>
 
----
-
 <details>
 <summary><b>Installation</b></summary>
-
-<br>
 
 ### Marketplace
 
@@ -130,12 +120,8 @@ omarchy plugin remove io.github.parkerrdev.vetro
 
 </details>
 
----
-
 <details>
 <summary><b>Usage</b></summary>
-
-<br>
 
 ```
 vetro on                 lay the glass and Vetro's colours over your theme
@@ -152,12 +138,8 @@ vetro doctor             check the installation, one line a check
 
 </details>
 
----
-
 <details>
 <summary><b>Tuning the glass</b></summary>
-
-<br>
 
 Open **Vetro Glass** from the app launcher (the glass V), or run `vetro tune`. Its sliders cover how clear or tinted the glass is, the frost, colour and inner light, how much darker it gets over bright things, the lens with its bend and colour fringe, the darkened edge, where the light comes from, the rim, the hairline and the glow, whether windows show through, and the motion. The presets set all of them at once: **Author's pick** (the default), iOS 27, Ultra clear, Clear, Tinted, Fully tinted, iOS 26 and Lens.
 
@@ -185,12 +167,8 @@ Also in Vetro Glass, and in the same file:
 
 </details>
 
----
-
 <details>
 <summary><b>Addons</b></summary>
-
-<br>
 
 Each addon in `addons/` is found at run time, and `vetro on` and `off` ask each installed one to follow.
 
@@ -200,12 +178,8 @@ Each addon in `addons/` is found at run time, and `vetro on` and `off` ask each 
 
 </details>
 
----
-
 <details>
 <summary><b>Project layout</b></summary>
-
-<br>
 
 ```
 bin/vetro            the command
@@ -226,12 +200,8 @@ tests/, scripts/     the checks
 
 </details>
 
----
-
 <details>
 <summary><b>Development</b></summary>
-
-<br>
 
 ```bash
 scripts/check-repo                       # shellcheck, Lua, Python, data files, and every
@@ -241,18 +211,14 @@ scripts/check-text                       # no em-dash or en-dash, no credit to a
 git config core.hooksPath .githooks      # the same checks on every commit
 ```
 
-The tests hold the structure, not the look: nothing checks pixels. A change to the engine needs a new line in `engine/pins`, added once that engine has been seen working on that Hyprland.
+The tests check structure and behavior. Check the glass visually after changing the renderer. A change to the engine needs a new line in `engine/pins`, added once that engine has been seen working on that Hyprland.
 
 Found a bug? Open an issue with what `vetro doctor` prints.
 
 </details>
 
----
-
 <details>
 <summary><b>Limits</b></summary>
-
-<br>
 
 - **One Hyprland at a time.** Each new Hyprland needs a pin. Until it has one, the panes have plain blur.
 - **Dark only.** There is no light glass.
@@ -261,14 +227,10 @@ Found a bug? Open an issue with what `vetro doctor` prints.
 
 </details>
 
----
-
 <details>
 <summary><b>Credits and license</b></summary>
 
-<br>
-
-Vetro is MIT (`LICENSE`). It stands on:
+Vetro uses the [MIT license](LICENSE). The following projects contributed to it.
 
 - [Liquid Glass for Omarchy](https://github.com/fasi96/omarchy-liquid-glass) by fasi96 (MIT), whose named looks, comparison control and explicit marketplace setup informed the corresponding Vetro features; these are implemented in Vetro’s native tuner and installer;
 - [hyprglass](https://github.com/hyprnux/hyprglass) by Hyprnux, the engine it forks (BSD 3-Clause, `engine/LICENSE`);
