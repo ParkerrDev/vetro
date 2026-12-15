@@ -12,6 +12,6 @@
 # nothing) for the commits that came in with the hyprglass history, where the
 # engine was the whole tree, and "engine" for a commit made since the engine
 # moved into this repository.
-efb50993780079460b0cbed1363e2166a2de1d9f 1386796fed405dba8d753fff517007ea6d7c7407 engine  # Hyprland 0.56.2, exact pane edges, decorations off before unload, Apple's own glass shader as the Author's pick, windows through windows and never the widgets, genie, jelly and wobble
-acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9 4a940f48270642d36fe55502fadc650bed646c7d engine  # Hyprland 0.57.1, render contexts, window/layer glass and motion validated
-11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 2cd688665977196629eaef3c5a4af058fdb614a3 engine  # Hyprland 0.57.2, optimized SlopLang pane detection and fragment shaders, all output transforms
+efb50993780079460b0cbed1363e2166a2de1d9f cbc8b1351a288a2574b8ae6e9179939ce3821c2a engine  # Hyprland 0.56.2, exact pane edges, decorations off before unload, Apple's own glass shader as the Author's pick, windows through windows and never the widgets, genie, jelly and wobble
+acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9 89828eedb92b42b48450dac7d84f8bddb886d88c engine  # Hyprland 0.57.1, render contexts, window/layer glass and motion validated
+11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 0ea7c435d5337542db8ebc6d3b1c0c1f89a9f87e engine  # Hyprland 0.57.2, optimized SlopLang pane detection and fragment shaders, all output transforms
