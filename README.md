@@ -1,24 +1,23 @@
 # Vetro
 
-Drag a window across your wallpaper and watch the image bend at the edges. Vetro adds liquid glass to Omarchy’s windows, bar, menus and notifications while keeping your theme and wallpaper.
+Liquid glass for Omarchy’s windows, menus, bar and notifications.
+
+[Watch the 55-second film with sound](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
 
 [![A window flexes as it moves and folds away to reveal the launcher and calendar](assets/branding/preview.webp)](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4)
 
-[Watch the 55-second film with sound](https://github.com/ParkerrDev/vetro/releases/download/v0.1.0/vetro.mp4) · [See the desktop](#on-the-desktop) · [Setup](#setup)
-
-## Setup
+<a name="setup"></a>
 
 ```bash
 omarchy plugin add https://github.com/ParkerrDev/vetro --enable
 ```
 
-Click **V** in the tray to review the proposed changes in a terminal. Setup asks before installing and again before activation. Once installed, click **V** to open **Vetro Glass** or right-click to toggle the effect. The button lands in the tray drawer (`omarchy bar move io.github.parkerrdev.vetro --section right` puts it on the bar itself). Adding it to an existing Vetro installation uses that installation without moving it.
+Click **V** in the tray to review the changes. Setup asks before it installs and again before it turns on the effect. Right-click **V** to toggle the effect.
 
-> Tested engine pins cover Hyprland 0.56.2, 0.57.1 and 0.57.2. The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0. Other compositor builds keep plain blur until a matching engine has been validated. `vetro off` restores the desktop. Uninstall the bundle before removing its marketplace checkout; see Installation below.
+> Tested on Hyprland 0.56.2, 0.57.1 and 0.57.2. Other builds keep plain blur. Run `vetro off` to restore the desktop. Uninstall the bundle before removing the marketplace checkout.
 
----
-
-## On the desktop
+<details>
+<summary><a name="on-the-desktop"></a><b>On the desktop</b></summary>
 
 Open Vetro Glass and move the frost slider. Use **Hold to compare** to see the saved look, then release it to return to your preview. You can also change tint, refraction and how windows open and close.
 
@@ -27,6 +26,8 @@ Open Vetro Glass and move the frost slider. Use **Hold to compare** to see the s
 | The launcher over open windows | The same glass on a different wallpaper |
 | --- | --- |
 | [![The launcher floats over a frosted desktop](assets/branding/launcher.webp)](assets/branding/launcher.webp) | [![Three tiled terminal windows show the red wallpaper through the glass](assets/branding/windows.webp)](assets/branding/windows.webp) |
+
+</details>
 
 <details>
 <summary><b>What changes</b></summary>
@@ -75,6 +76,8 @@ Omarchy's shell reads `~/.config/omarchy/shell.toml` over the theme's own, key b
 <details>
 <summary><b>Installation</b></summary>
 
+The 0.57.2 pin was tested on Omarchy 4.6.0rc2 (edge) and runs on Omarchy 4.6.0.
+
 ### Marketplace
 
 Use the plugin command above, then click its button. The launcher installs no packages and executes no setup on enable. It asks before building and again before activation. Launch cards and the optional launch theme are excluded from this setup.
@@ -122,6 +125,8 @@ omarchy plugin remove io.github.parkerrdev.vetro
 
 <details>
 <summary><b>Usage</b></summary>
+
+Click **V** to open **Vetro Glass**. Run `omarchy bar move io.github.parkerrdev.vetro --section right` to move the button out of the tray drawer. Adding the plugin leaves an existing installation in place.
 
 ```
 vetro on                 lay the glass and Vetro's colours over your theme
